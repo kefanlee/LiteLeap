@@ -36,6 +36,12 @@ import java.net.InetAddress
 
 class MainActivity : AppCompatActivity() {
 
+    companion object {
+        private var pendingThemeSnapshot: android.graphics.Bitmap? = null
+        private var pendingRevealX = 0
+        private var pendingRevealY = 0
+    }
+
     // 重装/升级后「无障碍已开启但服务未生效」的自动重绑：每次打开界面最多尝试一次
     private var accessibilityFixTried = false
     private var disclaimerDialog: android.app.Dialog? = null
@@ -51,9 +57,9 @@ class MainActivity : AppCompatActivity() {
 
     // 广告拦截开关：系统 VPN 授权弹窗回来后继续开启
     private var switchAdBlock: MaterialSwitch? = null
-    private var adBlockStatus: TextView? = null
     private var updatingAdBlockSwitch = false
     private var adBlockCheck: Job? = null
+    private var activeCaptureButton: Button? = null
 
     private val vpnConsentLauncher =
         registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
@@ -99,12 +105,12 @@ class MainActivity : AppCompatActivity() {
                         },
                         Toast.LENGTH_LONG
                     ).show()
-                    refreshCaptureButton(findViewById(R.id.btnCaptureAuth))
+                    activeCaptureButton?.let { refreshCaptureButton(it) }
                 }, 500)
             } else {
                 AdSkipService.appendLogExternal("屏幕截图授权被取消（未确认系统弹窗）")
                 Toast.makeText(this, R.string.capture_auth_cancel, Toast.LENGTH_LONG).show()
-                refreshCaptureButton(findViewById(R.id.btnCaptureAuth))
+                activeCaptureButton?.let { refreshCaptureButton(it) }
             }
         }
 
@@ -112,11 +118,12 @@ class MainActivity : AppCompatActivity() {
         applySavedThemeMode()
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
+        playPendingThemeReveal()
         applyHideFromRecents(Prefs.isHideFromRecentsEnabled(this))
         AdSkipService.loadSavedLogs(this)
 
         setupNavigation(savedInstanceState)
-        updates = UpdateChecker(this).also { it.bind() }
+        updates = UpdateChecker(this)
         updates.startForegroundPolling()
         if (Prefs.isDisclaimerAccepted(this)) {
             if (intent?.getBooleanExtra(UpdateNotifier.EXTRA_CHECK_UPDATE, false) == true) {
@@ -126,8 +133,6 @@ class MainActivity : AppCompatActivity() {
                 updates.checkOnLaunch()
             }
         }
-        findViewById<TextView>(R.id.version).text =
-            getString(R.string.version_label, BuildConfig.VERSION_NAME)
         val btnThemeToggle = findViewById<android.widget.ImageButton>(R.id.btnThemeToggle)
         val isNightNow = when (Prefs.getThemeMode(this)) {
             Prefs.THEME_DARK -> true
@@ -148,12 +153,13 @@ class MainActivity : AppCompatActivity() {
                 .scaleY(0.82f)
                 .setDuration(150L)
                 .withEndAction {
+                    captureThemeRevealOrigin(v)
                     androidx.appcompat.app.AppCompatDelegate.setDefaultNightMode(
                         if (nextDark) androidx.appcompat.app.AppCompatDelegate.MODE_NIGHT_YES
                         else androidx.appcompat.app.AppCompatDelegate.MODE_NIGHT_NO
                     )
                     @Suppress("DEPRECATION")
-                    overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out)
+                    overridePendingTransition(0, 0)
                 }
                 .start()
         }
@@ -166,17 +172,11 @@ class MainActivity : AppCompatActivity() {
         val btnTestSwipe = findViewById<Button>(R.id.btnTestSwipe)
         val btnTogglePause = findViewById<MaterialButton>(R.id.btnTogglePause)
         val btnStopService = findViewById<MaterialButton>(R.id.btnStopService)
-        val btnResetTargets = findViewById<Button>(R.id.btnResetTargets)
         val switchAuto = findViewById<MaterialSwitch>(R.id.switchAuto)
-        val switchFeedback = findViewById<MaterialSwitch>(R.id.switchFeedback)
-        val switchFastSkip = findViewById<MaterialSwitch>(R.id.switchFastSkip)
-        val switchVisualFallback = findViewById<MaterialSwitch>(R.id.switchVisualFallback)
         heroFloat = MotionEffects.FloatController(findViewById(R.id.heroFruit))
         MotionEffects.attachPressBounce(
             primary, shortcut, btnTestSwipe, btnTogglePause, btnStopService,
-            findViewById(R.id.rowAuto), findViewById(R.id.rowBlock),
-            findViewById(R.id.btnQuickReport), findViewById(R.id.btnGitHubIssue),
-            findViewById(R.id.btnCheckUpdate), findViewById(R.id.btnReleases)
+            findViewById(R.id.rowAuto), findViewById(R.id.rowBlock)
         )
         if (savedInstanceState == null) {
             MotionEffects.animateStaggerEntrance(
@@ -187,36 +187,6 @@ class MainActivity : AppCompatActivity() {
                 )
             )
         }
-        val btnCaptureAuth = findViewById<Button>(R.id.btnCaptureAuth)
-        btnCaptureAuth.setOnClickListener {
-            if (ScreenCapture.isReady) {
-                // 已授权：当场测试截图
-                Toast.makeText(this, "正在测试截图…", Toast.LENGTH_SHORT).show()
-                Thread {
-                    val bmp = ScreenCapture.captureLatest()
-                    val err = ScreenCapture.lastError
-                    runOnUiThread {
-                        if (bmp != null) {
-                            bmp.recycle()
-                            Toast.makeText(this, R.string.capture_test_ok, Toast.LENGTH_LONG).show()
-                        } else {
-                            Toast.makeText(
-                                this,
-                                getString(R.string.capture_test_fail_fmt, err ?: "未知原因"),
-                                Toast.LENGTH_LONG
-                            ).show()
-                        }
-                    }
-                }.start()
-            } else {
-                launchCaptureAuth()
-            }
-        }
-        refreshCaptureButton(btnCaptureAuth)
-
-        setupTimings()
-        val targetsText = findViewById<TextView>(R.id.targetsText)
-        val btnViewLog = findViewById<Button>(R.id.btnViewLog)
 
         fun renderService() {
             val up = AdSkipService.running.value
@@ -264,24 +234,11 @@ class MainActivity : AppCompatActivity() {
             }
         }
         refreshServiceUi = ::renderService
-        findViewById<Button>(R.id.btnHelp).setOnClickListener {
-            SheetDialogs.show(
-                context = this,
-                title = getString(R.string.help_title),
-                message = getString(R.string.help_message),
-                primary = SheetDialogs.Action(getString(android.R.string.ok))
-            )
-        }
-        findViewById<Button>(R.id.btnKeepAlive).setOnClickListener { showKeepAliveSheet() }
-        val openRepo = View.OnClickListener { openRepository() }
-        findViewById<View>(R.id.btnHomeRepo).setOnClickListener(openRepo)
-        findViewById<View>(R.id.btnRepo).setOnClickListener(openRepo)
-        findViewById<View>(R.id.homeFooter).setOnClickListener {
-            showDisclaimerDialog(mandatory = false)
-        }
-        findViewById<Button>(R.id.btnDisclaimer).setOnClickListener {
-            showDisclaimerDialog(mandatory = false)
-        }
+
+        findViewById<Button>(R.id.btnHelp).setOnClickListener { showHelpSheet() }
+        findViewById<View>(R.id.btnHomeRepo).setOnClickListener { openRepository() }
+        findViewById<View>(R.id.homeFooter).setOnClickListener { showDisclaimerDialog(mandatory = false) }
+
         switchAuto.isChecked = Prefs.isAutoSwipeEnabled(this)
         switchAuto.setOnCheckedChangeListener { v, checked ->
             MotionEffects.hapticTick(v)
@@ -299,81 +256,11 @@ class MainActivity : AppCompatActivity() {
             if (AdSkipService.running.value) openAccessibility() else openTargetApp()
         }
 
-        val feedbackAlphaBox = findViewById<View>(R.id.feedbackAlphaBox)
-        val feedbackAlphaBar = findViewById<SeekBar>(R.id.feedbackAlphaBar)
-        val feedbackAlphaLabel = findViewById<TextView>(R.id.feedbackAlphaLabel)
-        fun renderFeedbackAlphaState(enabled: Boolean) {
-            feedbackAlphaBar.isEnabled = enabled
-            feedbackAlphaBox.alpha = if (enabled) 1f else 0.42f
-        }
-        val initialAlpha = Prefs.getFeedbackBtnAlphaPercent(this)
-        feedbackAlphaBar.progress = (initialAlpha / 5).coerceIn(0, 20)
-        feedbackAlphaLabel.text = getString(R.string.feedback_alpha_value, initialAlpha)
-        feedbackAlphaBar.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
-            override fun onProgressChanged(bar: SeekBar, progress: Int, fromUser: Boolean) {
-                val pct = progress * 5
-                feedbackAlphaLabel.text = getString(R.string.feedback_alpha_value, pct)
-                if (fromUser) {
-                    Prefs.setFeedbackBtnAlphaPercent(this@MainActivity, pct)
-                    AdSkipService.updateFeedbackAlpha(this@MainActivity)
-                }
-            }
-            override fun onStartTrackingTouch(bar: SeekBar) = Unit
-            override fun onStopTrackingTouch(bar: SeekBar) = Unit
-        })
-
-        switchFeedback.isChecked = Prefs.isFeedbackButtonEnabled(this)
-        renderFeedbackAlphaState(switchFeedback.isChecked)
-        switchFeedback.setOnCheckedChangeListener { v, checked ->
-            MotionEffects.hapticTick(v)
-            Prefs.setFeedbackButtonEnabled(this, checked)
-            renderFeedbackAlphaState(checked)
-        }
-
-        switchFastSkip.isChecked = Prefs.isFastSkipEnabled(this)
-        updateTimingControlsEnabled(switchFastSkip.isChecked)
-        switchFastSkip.setOnCheckedChangeListener { v, checked ->
-            MotionEffects.hapticTick(v)
-            Prefs.setFastSkipEnabled(this, checked)
-            updateTimingControlsEnabled(checked)
-        }
-
-        switchVisualFallback.isChecked = Prefs.isVisualAdFallbackEnabled(this)
-        switchVisualFallback.setOnCheckedChangeListener { v, checked ->
-            MotionEffects.hapticTick(v)
-            Prefs.setVisualAdFallbackEnabled(this, checked)
-        }
-
-        val switchHideRecents = findViewById<MaterialSwitch>(R.id.switchHideRecents)
-        switchHideRecents.isChecked = Prefs.isHideFromRecentsEnabled(this)
-        switchHideRecents.setOnCheckedChangeListener { v, checked ->
-            MotionEffects.hapticTick(v)
-            Prefs.setHideFromRecentsEnabled(this, checked)
-            applyHideFromRecents(checked)
-        }
-
-        val switchKeepAliveNotify = findViewById<MaterialSwitch>(R.id.switchKeepAliveNotify)
-        switchKeepAliveNotify.isChecked = Prefs.isKeepAliveNotificationEnabled(this)
-        switchKeepAliveNotify.setOnCheckedChangeListener { v, checked ->
-            MotionEffects.hapticTick(v)
-            Prefs.setKeepAliveNotificationEnabled(this, checked)
-            if (checked && Build.VERSION.SDK_INT >= 33 &&
-                checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) !=
-                android.content.pm.PackageManager.PERMISSION_GRANTED
-            ) {
-                keepAliveNotifyPermission.launch(android.Manifest.permission.POST_NOTIFICATIONS)
-            } else {
-                KeepAliveService.sync(this)
-            }
-        }
-
         // ---- 广告请求拦截（本地 VPN + DNS 过滤）----
         val switchAdBlockView = findViewById<MaterialSwitch>(R.id.switchAdBlock)
-        val adBlockStatusView = findViewById<TextView>(R.id.adBlockStatus)
         findViewById<View>(R.id.rowAuto).setOnClickListener { switchAuto.performClick() }
         findViewById<View>(R.id.rowBlock).setOnClickListener { switchAdBlockView.performClick() }
         switchAdBlock = switchAdBlockView
-        adBlockStatus = adBlockStatusView
         updatingAdBlockSwitch = true
         switchAdBlockView.isChecked = Prefs.isAdBlockEnabled(this)
         updatingAdBlockSwitch = false
@@ -381,10 +268,17 @@ class MainActivity : AppCompatActivity() {
             if (updatingAdBlockSwitch) return@setOnCheckedChangeListener
             if (checked) enableAdBlock() else disableAdBlock()
         }
-        findViewById<Button>(R.id.btnAdBlockTest).setOnClickListener { testAdBlock() }
-        findViewById<Button>(R.id.btnAdBlockDomains).setOnClickListener {
-            showAdBlockDomainsDialog()
-        }
+
+        // ---- 规则页 & 设置页：分组列表项 → 二级圆角抽屉 ----
+        findViewById<View>(R.id.rowSkipStrategy).setOnClickListener { showSkipStrategySheet() }
+        findViewById<View>(R.id.rowAdBlockSetting).setOnClickListener { showAdBlockSheet() }
+        findViewById<View>(R.id.rowTargets).setOnClickListener { showTargetsSheet() }
+        findViewById<View>(R.id.rowKeepAlive).setOnClickListener { showKeepAliveSheet() }
+        findViewById<View>(R.id.rowFeedback).setOnClickListener { showFeedbackSheet() }
+        findViewById<View>(R.id.rowLogs).setOnClickListener { showFullLogDialog() }
+        findViewById<View>(R.id.rowUpdate).setOnClickListener { updates.showSettingsSheet() }
+        findViewById<View>(R.id.rowHelp).setOnClickListener { showHelpSheet() }
+        findViewById<View>(R.id.rowAboutLegal).setOnClickListener { showAboutLegalSheet() }
 
         btnTogglePause.setOnClickListener {
             if (!AdSkipService.running.value) {
@@ -400,33 +294,12 @@ class MainActivity : AppCompatActivity() {
                 Toast.makeText(this, R.string.toast_service_not_running, Toast.LENGTH_SHORT).show()
             }
         }
-        findViewById<Button>(R.id.btnEmailFeedback).setOnClickListener { openEmailFeedback() }
-        findViewById<Button>(R.id.btnGitHubIssue).setOnClickListener { openGitHubIssuePage() }
-        // 一键生成截图反馈：与红果内悬浮反馈点同一流程，界面里随时可触发
-        findViewById<Button>(R.id.btnQuickReport).setOnClickListener {
-            when {
-                AdSkipService.requestFeedback() ->
-                    Toast.makeText(this, R.string.quick_report_started, Toast.LENGTH_SHORT).show()
-                AdSkipService.running.value != true ->
-                    Toast.makeText(this, R.string.quick_report_no_service, Toast.LENGTH_LONG).show()
-                else ->
-                    Toast.makeText(this, R.string.quick_report_busy, Toast.LENGTH_SHORT).show()
-            }
-        }
-
-        refreshTargetsText(targetsText)
-        btnResetTargets.setOnClickListener {
-            Prefs.setTargetPackages(this, Prefs.DEFAULT_TARGETS)
-            refreshTargetsText(targetsText)
-            Toast.makeText(this, R.string.targets_literal, Toast.LENGTH_SHORT).show()
-        }
-
         btnTestSwipe.setOnClickListener {
             if (!AdSkipService.requestTestSwipe()) {
                 Toast.makeText(this, R.string.toast_service_not_running, Toast.LENGTH_SHORT).show()
             }
         }
-        btnViewLog.setOnClickListener { showFullLogDialog() }
+        refreshSettingSummaries()
 
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
@@ -462,12 +335,8 @@ class MainActivity : AppCompatActivity() {
                 }
                 launch {
                     AdSkipService.logs.collect { list ->
-                        btnViewLog.text = getString(
-                            R.string.btn_view_log_fmt,
-                            list.size,
-                            AdSkipService.MAX_LOG_ENTRIES
-                        )
-                        btnViewLog.isEnabled = list.isNotEmpty()
+                        findViewById<TextView>(R.id.summaryLogs).text =
+                            getString(R.string.summary_logs_fmt, list.size)
                     }
                 }
                 launch {
@@ -574,23 +443,339 @@ class MainActivity : AppCompatActivity() {
         )
     }
 
+    private fun captureThemeRevealOrigin(anchor: View) {
+        val decor = window.decorView
+        if (decor.width <= 0 || decor.height <= 0) return
+        val loc = IntArray(2)
+        anchor.getLocationInWindow(loc)
+        pendingRevealX = loc[0] + anchor.width / 2
+        pendingRevealY = loc[1] + anchor.height / 2
+        runCatching {
+            val bmp = android.graphics.Bitmap.createBitmap(
+                decor.width, decor.height, android.graphics.Bitmap.Config.ARGB_8888
+            )
+            decor.draw(android.graphics.Canvas(bmp))
+            pendingThemeSnapshot?.recycle()
+            pendingThemeSnapshot = bmp
+        }
+    }
+
+    private fun playPendingThemeReveal() {
+        val snapshot = pendingThemeSnapshot ?: return
+        pendingThemeSnapshot = null
+        val decor = window.decorView as? android.view.ViewGroup ?: run {
+            snapshot.recycle()
+            return
+        }
+        val content = findViewById<View>(android.R.id.content) ?: run {
+            snapshot.recycle()
+            return
+        }
+        val overlay = android.widget.ImageView(this).apply {
+            setImageBitmap(snapshot)
+            scaleType = android.widget.ImageView.ScaleType.FIT_XY
+            layoutParams = android.view.ViewGroup.LayoutParams(
+                android.view.ViewGroup.LayoutParams.MATCH_PARENT,
+                android.view.ViewGroup.LayoutParams.MATCH_PARENT
+            )
+        }
+        // 把旧主题截图垫在底层，对新主题内容层做从日月图标中心向外扩散的圆环揭幕动画，彻底消除闪屏。
+        decor.addView(overlay, 0)
+        content.post {
+            val animsOn = Build.VERSION.SDK_INT < Build.VERSION_CODES.O ||
+                android.animation.ValueAnimator.areAnimatorsEnabled()
+            if (!content.isAttachedToWindow || !animsOn) {
+                decor.removeView(overlay)
+                snapshot.recycle()
+                return@post
+            }
+            val cx = pendingRevealX.coerceIn(0, content.width)
+            val cy = pendingRevealY.coerceIn(0, content.height)
+            val maxRadius = kotlin.math.hypot(
+                maxOf(cx, content.width - cx).toDouble(),
+                maxOf(cy, content.height - cy).toDouble()
+            ).toFloat()
+            val anim = runCatching {
+                android.view.ViewAnimationUtils.createCircularReveal(content, cx, cy, 0f, maxRadius)
+            }.getOrNull()
+            if (anim == null) {
+                decor.removeView(overlay)
+                snapshot.recycle()
+                return@post
+            }
+            anim.duration = 340L
+            anim.interpolator = android.view.animation.PathInterpolator(0.4f, 0f, 0.2f, 1f)
+            anim.addListener(object : android.animation.AnimatorListenerAdapter() {
+                override fun onAnimationEnd(animation: android.animation.Animator) {
+                    decor.removeView(overlay)
+                    snapshot.recycle()
+                }
+            })
+            anim.start()
+        }
+    }
+
+    private fun refreshSettingSummaries() {
+        findViewById<TextView>(R.id.summarySkipStrategy).setText(
+            if (Prefs.isFastSkipEnabled(this)) R.string.summary_fast_mode else R.string.summary_manual_mode
+        )
+        refreshTargetsText(findViewById(R.id.summaryTargets))
+        val pm = getSystemService(android.os.PowerManager::class.java)
+        val batteryOk = pm?.isIgnoringBatteryOptimizations(packageName) == true
+        findViewById<TextView>(R.id.summaryKeepAlive).setText(
+            if (batteryOk || Prefs.isKeepAliveNotificationEnabled(this)) R.string.summary_configured
+            else R.string.summary_suggest
+        )
+        findViewById<TextView>(R.id.summaryFeedback).text =
+            if (Prefs.isFeedbackButtonEnabled(this)) {
+                getString(R.string.summary_feedback_on_fmt, Prefs.getFeedbackBtnAlphaPercent(this))
+            } else {
+                getString(R.string.summary_off)
+            }
+        findViewById<TextView>(R.id.summaryLogs).text =
+            getString(R.string.summary_logs_fmt, AdSkipService.logs.value.size)
+        findViewById<TextView>(R.id.summaryVersion).text = "v${BuildConfig.VERSION_NAME}"
+    }
+
+    private fun showSkipStrategySheet() {
+        SheetDialogs.showCustom(this, R.layout.sheet_skip_strategy, onDismiss = { refreshSettingSummaries() }) { _, root ->
+            val switchFastSkip = root.findViewById<MaterialSwitch>(R.id.switchFastSkip)
+            val switchVisualFallback = root.findViewById<MaterialSwitch>(R.id.switchVisualFallback)
+            val box = root.findViewById<View>(R.id.manualTimingsBox)
+            val delayBar = root.findViewById<SeekBar>(R.id.delayBar)
+            val fallbackBar = root.findViewById<SeekBar>(R.id.fallbackBar)
+            val delayLabel = root.findViewById<TextView>(R.id.delayLabel)
+            val fallbackLabel = root.findViewById<TextView>(R.id.fallbackLabel)
+
+            fun formatFallback(step: Int): String {
+                val ms = (step + 2) * 100
+                return if (ms % 1000 == 0) getString(R.string.fallback_value, ms / 1000)
+                else getString(R.string.tenths_seconds, ms / 1000, (ms % 1000) / 100)
+            }
+
+            fun updateManualEnabled(fast: Boolean) {
+                val manual = !fast
+                delayBar.isEnabled = manual
+                fallbackBar.isEnabled = manual
+                box.alpha = if (manual) 1f else 0.42f
+                if (fast) {
+                    delayLabel.setText(R.string.fast_skip_override)
+                    fallbackLabel.setText(R.string.fast_skip_override)
+                } else {
+                    delayLabel.text = getString(R.string.delay_value, delayBar.progress * 50)
+                    fallbackLabel.text = formatFallback(fallbackBar.progress)
+                }
+            }
+
+            delayBar.progress = (Prefs.getExtraDelayMs(this) / 50).coerceIn(0, 20)
+            fallbackBar.progress = ((Prefs.getFallbackWaitMs(this) - 200) / 100).coerceIn(0, 48)
+            delayBar.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+                override fun onProgressChanged(bar: SeekBar, progress: Int, fromUser: Boolean) {
+                    delayLabel.text = getString(R.string.delay_value, progress * 50)
+                    if (fromUser) Prefs.setExtraDelayMs(this@MainActivity, progress * 50)
+                }
+                override fun onStartTrackingTouch(bar: SeekBar) = Unit
+                override fun onStopTrackingTouch(bar: SeekBar) = Unit
+            })
+            fallbackBar.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+                override fun onProgressChanged(bar: SeekBar, progress: Int, fromUser: Boolean) {
+                    fallbackLabel.text = formatFallback(progress)
+                    if (fromUser) Prefs.setFallbackWaitMs(this@MainActivity, (progress + 2) * 100)
+                }
+                override fun onStartTrackingTouch(bar: SeekBar) = Unit
+                override fun onStopTrackingTouch(bar: SeekBar) = Unit
+            })
+
+            switchFastSkip.isChecked = Prefs.isFastSkipEnabled(this)
+            updateManualEnabled(switchFastSkip.isChecked)
+            switchFastSkip.setOnCheckedChangeListener { v, checked ->
+                MotionEffects.hapticTick(v)
+                Prefs.setFastSkipEnabled(this, checked)
+                updateManualEnabled(checked)
+                refreshSettingSummaries()
+            }
+            switchVisualFallback.isChecked = Prefs.isVisualAdFallbackEnabled(this)
+            switchVisualFallback.setOnCheckedChangeListener { v, checked ->
+                MotionEffects.hapticTick(v)
+                Prefs.setVisualAdFallbackEnabled(this, checked)
+            }
+        }
+    }
+
+    private fun showAdBlockSheet() {
+        val enabled = Prefs.isAdBlockEnabled(this)
+        val active = enabled && AdBlockState.running.value
+        val latest = AdBlockState.recent.value.firstOrNull()
+        val msg = when {
+            !enabled -> getString(R.string.adblock_status_off)
+            !active -> getString(R.string.adblock_status_waiting)
+            latest == null -> getString(R.string.adblock_status_on_none)
+            else -> getString(R.string.adblock_status_on_fmt, AdBlockState.blockedCount.value, latest)
+        }
+        SheetDialogs.show(
+            context = this,
+            title = getString(R.string.switch_ad_block),
+            message = msg,
+            primary = SheetDialogs.Action(getString(R.string.btn_adblock_domains)) { showAdBlockDomainsDialog() },
+            secondary = SheetDialogs.Action(getString(R.string.btn_adblock_test)) { testAdBlock() }
+        )
+    }
+
+    private fun showTargetsSheet() {
+        val current = Prefs.getTargetPackages(this).sorted().joinToString("、") { friendlyAppName(it) }
+        SheetDialogs.show(
+            context = this,
+            title = getString(R.string.targets_title),
+            message = current,
+            primary = SheetDialogs.Action(getString(R.string.btn_reset_targets)) {
+                Prefs.setTargetPackages(this, Prefs.DEFAULT_TARGETS)
+                refreshSettingSummaries()
+                Toast.makeText(this, R.string.targets_literal, Toast.LENGTH_SHORT).show()
+            },
+            secondary = SheetDialogs.Action(getString(android.R.string.ok))
+        )
+    }
+
     private fun showKeepAliveSheet() {
         val pm = getSystemService(android.os.PowerManager::class.java)
         val ignoring = pm?.isIgnoringBatteryOptimizations(packageName) == true
-        SheetDialogs.show(
-            context = this,
-            title = getString(R.string.keep_alive_title),
-            subtitle = getString(if (ignoring) R.string.keep_alive_status_on else R.string.keep_alive_status_off),
-            message = getString(R.string.keep_alive_message),
-            primary = SheetDialogs.Action(getString(R.string.btn_ignore_battery)) {
+        SheetDialogs.showCustom(this, R.layout.sheet_keep_alive, onDismiss = { refreshSettingSummaries() }) { _, root ->
+            root.findViewById<TextView>(R.id.keepAliveBatteryStatus).setText(
+                if (ignoring) R.string.keep_alive_status_on else R.string.keep_alive_status_off
+            )
+            val switchHide = root.findViewById<MaterialSwitch>(R.id.switchHideRecents)
+            switchHide.isChecked = Prefs.isHideFromRecentsEnabled(this)
+            switchHide.setOnCheckedChangeListener { v, checked ->
+                MotionEffects.hapticTick(v)
+                Prefs.setHideFromRecentsEnabled(this, checked)
+                applyHideFromRecents(checked)
+            }
+            val switchNotify = root.findViewById<MaterialSwitch>(R.id.switchKeepAliveNotify)
+            switchNotify.isChecked = Prefs.isKeepAliveNotificationEnabled(this)
+            switchNotify.setOnCheckedChangeListener { v, checked ->
+                MotionEffects.hapticTick(v)
+                Prefs.setKeepAliveNotificationEnabled(this, checked)
+                if (checked && Build.VERSION.SDK_INT >= 33 &&
+                    checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) !=
+                    android.content.pm.PackageManager.PERMISSION_GRANTED
+                ) {
+                    keepAliveNotifyPermission.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+                } else {
+                    KeepAliveService.sync(this)
+                }
+            }
+            root.findViewById<Button>(R.id.btnIgnoreBattery).setOnClickListener {
                 if (ignoring) {
                     Toast.makeText(this, R.string.battery_already_ignored, Toast.LENGTH_SHORT).show()
                 } else {
                     openBatteryOptimization()
                 }
-            },
-            secondary = SheetDialogs.Action(getString(R.string.btn_app_settings)) { openAppDetails() },
-            tertiary = SheetDialogs.Action(getString(android.R.string.ok))
+            }
+            root.findViewById<Button>(R.id.btnAppSettings).setOnClickListener { openAppDetails() }
+        }
+    }
+
+    private fun showFeedbackSheet() {
+        SheetDialogs.showCustom(
+            this,
+            R.layout.sheet_feedback,
+            onDismiss = {
+                activeCaptureButton = null
+                refreshSettingSummaries()
+            }
+        ) { dialog, root ->
+            val switchFeedback = root.findViewById<MaterialSwitch>(R.id.switchFeedback)
+            val alphaBox = root.findViewById<View>(R.id.feedbackAlphaBox)
+            val alphaBar = root.findViewById<SeekBar>(R.id.feedbackAlphaBar)
+            val alphaLabel = root.findViewById<TextView>(R.id.feedbackAlphaLabel)
+            fun renderAlpha(enabled: Boolean) {
+                alphaBar.isEnabled = enabled
+                alphaBox.alpha = if (enabled) 1f else 0.42f
+            }
+            val initialAlpha = Prefs.getFeedbackBtnAlphaPercent(this)
+            alphaBar.progress = (initialAlpha / 5).coerceIn(0, 20)
+            alphaLabel.text = getString(R.string.feedback_alpha_value, initialAlpha)
+            alphaBar.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+                override fun onProgressChanged(bar: SeekBar, progress: Int, fromUser: Boolean) {
+                    val pct = progress * 5
+                    alphaLabel.text = getString(R.string.feedback_alpha_value, pct)
+                    if (fromUser) {
+                        Prefs.setFeedbackBtnAlphaPercent(this@MainActivity, pct)
+                        AdSkipService.updateFeedbackAlpha(this@MainActivity)
+                        refreshSettingSummaries()
+                    }
+                }
+                override fun onStartTrackingTouch(bar: SeekBar) = Unit
+                override fun onStopTrackingTouch(bar: SeekBar) = Unit
+            })
+            switchFeedback.isChecked = Prefs.isFeedbackButtonEnabled(this)
+            renderAlpha(switchFeedback.isChecked)
+            switchFeedback.setOnCheckedChangeListener { v, checked ->
+                MotionEffects.hapticTick(v)
+                Prefs.setFeedbackButtonEnabled(this, checked)
+                renderAlpha(checked)
+                refreshSettingSummaries()
+            }
+            val btnCapture = root.findViewById<Button>(R.id.btnCaptureAuth)
+            activeCaptureButton = btnCapture
+            refreshCaptureButton(btnCapture)
+            btnCapture.setOnClickListener {
+                if (ScreenCapture.isReady) {
+                    Toast.makeText(this, "正在测试截图…", Toast.LENGTH_SHORT).show()
+                    Thread {
+                        val bmp = ScreenCapture.captureLatest()
+                        val err = ScreenCapture.lastError
+                        runOnUiThread {
+                            if (bmp != null) {
+                                bmp.recycle()
+                                Toast.makeText(this, R.string.capture_test_ok, Toast.LENGTH_LONG).show()
+                            } else {
+                                Toast.makeText(this, getString(R.string.capture_test_fail_fmt, err ?: "未知原因"), Toast.LENGTH_LONG).show()
+                            }
+                        }
+                    }.start()
+                } else {
+                    launchCaptureAuth()
+                }
+            }
+            root.findViewById<Button>(R.id.btnQuickReport).setOnClickListener {
+                dialog.dismiss()
+                when {
+                    AdSkipService.requestFeedback() ->
+                        Toast.makeText(this, R.string.quick_report_started, Toast.LENGTH_SHORT).show()
+                    AdSkipService.running.value != true ->
+                        Toast.makeText(this, R.string.quick_report_no_service, Toast.LENGTH_LONG).show()
+                    else ->
+                        Toast.makeText(this, R.string.quick_report_busy, Toast.LENGTH_SHORT).show()
+                }
+            }
+            root.findViewById<Button>(R.id.btnEmailFeedback).setOnClickListener {
+                dialog.dismiss()
+                openEmailFeedback()
+            }
+            root.findViewById<Button>(R.id.btnGitHubIssue).setOnClickListener {
+                dialog.dismiss()
+                openGitHubIssuePage()
+            }
+        }
+    }
+
+    private fun showHelpSheet() {
+        SheetDialogs.show(
+            context = this,
+            title = getString(R.string.help_title),
+            message = getString(R.string.help_message),
+            primary = SheetDialogs.Action(getString(android.R.string.ok))
+        )
+    }
+
+    private fun showAboutLegalSheet() {
+        SheetDialogs.show(
+            context = this,
+            title = getString(R.string.disclaimer_title),
+            message = getString(R.string.disclaimer_message),
+            primary = SheetDialogs.Action(getString(R.string.btn_repo)) { openRepository() },
+            secondary = SheetDialogs.Action(getString(android.R.string.ok))
         )
     }
 
@@ -664,54 +849,6 @@ class MainActivity : AppCompatActivity() {
         startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
     }
 
-    private fun setupTimings() {
-        // One step per selectable value, also for keyboard and accessibility actions.
-        fun bind(barId: Int, labelId: Int, initial: Int, label: (Int) -> String, save: (Int) -> Unit) {
-            val bar = findViewById<SeekBar>(barId)
-            val value = findViewById<TextView>(labelId)
-            bar.progress = initial
-            value.text = label(bar.progress)
-            bar.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
-                override fun onProgressChanged(bar: SeekBar, progress: Int, fromUser: Boolean) {
-                    value.text = label(progress)
-                    if (fromUser) save(progress)
-                }
-                override fun onStartTrackingTouch(bar: SeekBar) = Unit
-                override fun onStopTrackingTouch(bar: SeekBar) = Unit
-            })
-        }
-        bind(R.id.delayBar, R.id.delayLabel, (Prefs.getExtraDelayMs(this) / 50).coerceIn(0, 20),
-            { getString(R.string.delay_value, it * 50) }, { Prefs.setExtraDelayMs(this, it * 50) })
-        val fallbackInitial = ((Prefs.getFallbackWaitMs(this) - 200) / 100).coerceIn(0, 48)
-        bind(R.id.fallbackBar, R.id.fallbackLabel, fallbackInitial,
-            {
-                val ms = (it + 2) * 100
-                if (ms % 1000 == 0) getString(R.string.fallback_value, ms / 1000)
-                else getString(R.string.tenths_seconds, ms / 1000, (ms % 1000) / 100)
-            }, { Prefs.setFallbackWaitMs(this, (it + 2) * 100) })
-    }
-
-    private fun updateTimingControlsEnabled(fastSkip: Boolean) {
-        val box = findViewById<View>(R.id.manualTimingsBox)
-        val delayBar = findViewById<SeekBar>(R.id.delayBar)
-        val fallbackBar = findViewById<SeekBar>(R.id.fallbackBar)
-        val delayLabel = findViewById<TextView>(R.id.delayLabel)
-        val fallbackLabel = findViewById<TextView>(R.id.fallbackLabel)
-        val manual = !fastSkip
-        delayBar.isEnabled = manual
-        fallbackBar.isEnabled = manual
-        box.alpha = if (manual) 1f else 0.42f
-        if (fastSkip) {
-            delayLabel.setText(R.string.fast_skip_override)
-            fallbackLabel.setText(R.string.fast_skip_override)
-        } else {
-            delayLabel.text = getString(R.string.delay_value, delayBar.progress * 50)
-            val ms = (fallbackBar.progress + 2) * 100
-            fallbackLabel.text = if (ms % 1000 == 0) getString(R.string.fallback_value, ms / 1000)
-            else getString(R.string.tenths_seconds, ms / 1000, (ms % 1000) / 100)
-        }
-    }
-
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
@@ -743,8 +880,8 @@ class MainActivity : AppCompatActivity() {
             return
         }
         updates.checkOnOpen()
-        refreshTargetsText(findViewById(R.id.targetsText))
-        refreshCaptureButton(findViewById(R.id.btnCaptureAuth))
+        refreshSettingSummaries()
+        activeCaptureButton?.let { refreshCaptureButton(it) }
         refreshServiceUi?.invoke()
         checkAccessibilityAlive()
         // 广告拦截：从通知栏停止后同步开关；服务被系统回收则静默重启（已授权时）
@@ -917,7 +1054,6 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun renderAdBlockStatus() {
-        val tv = adBlockStatus ?: return
         val enabled = Prefs.isAdBlockEnabled(this)
         val active = enabled && AdBlockState.running.value
         findViewById<TextView>(R.id.adBlockDetail).text = when {
@@ -925,16 +1061,10 @@ class MainActivity : AppCompatActivity() {
             enabled -> getString(R.string.block_paused_vpn)
             else -> getString(R.string.block_detail)
         }
-        val latest = AdBlockState.recent.value.firstOrNull()
-        tv.text = when {
-            !enabled -> getString(R.string.adblock_status_off)
-            !active -> getString(R.string.adblock_status_waiting)
-            latest == null -> getString(R.string.adblock_status_on_none)
-            else -> getString(
-                R.string.adblock_status_on_fmt,
-                AdBlockState.blockedCount.value,
-                latest
-            )
+        findViewById<TextView>(R.id.summaryAdBlock).text = when {
+            active -> getString(R.string.block_count, AdBlockState.blockedCount.value)
+            enabled -> getString(R.string.block_paused_vpn)
+            else -> getString(R.string.summary_off)
         }
     }
 

@@ -10,7 +10,7 @@
 
 ## 界面预览
 
-<img src="docs/previews/home.png" width="195" alt="首页"> <img src="docs/previews/rules.png" width="195" alt="净化"> <img src="docs/previews/tools.png" width="195" alt="我的"> <img src="docs/previews/night.png" width="195" alt="深色模式">
+<img src="docs/previews/home.png" width="195" alt="首页"> <img src="docs/previews/rules.png" width="195" alt="规则"> <img src="docs/previews/tools.png" width="195" alt="设置"> <img src="docs/previews/night.png" width="195" alt="深色模式">
 
 ## 主要功能
 

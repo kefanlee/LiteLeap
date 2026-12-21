@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="wrap_content"
+    android:paddingStart="14dp" android:paddingEnd="14dp" android:paddingBottom="14dp">
+    <LinearLayout
+        android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:background="@drawable/bg_sheet" android:orientation="vertical"
+        android:paddingStart="20dp" android:paddingEnd="20dp"
+        android:paddingTop="12dp" android:paddingBottom="20dp">
+
+        <View android:layout_width="38dp" android:layout_height="4dp"
+            android:layout_gravity="center_horizontal" android:layout_marginBottom="14dp"
+            android:background="@drawable/bg_drag_handle" />
+
+        <TextView style="@style/Label" android:text="@string/section_feedback" android:textSize="18sp" />
+
+        <com.google.android.material.materialswitch.MaterialSwitch
+            android:id="@+id/switchFeedback" style="@style/Toggle"
+            android:layout_marginTop="10dp" android:text="@string/switch_feedback" />
+        <TextView style="@style/Detail" android:text="@string/feedback_detail" />
+
+        <LinearLayout android:id="@+id/feedbackAlphaBox"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:orientation="vertical" android:layout_marginTop="10dp">
+            <LinearLayout style="@style/Row">
+                <TextView style="@style/Detail"
+                    android:layout_width="0dp" android:layout_weight="1"
+                    android:text="@string/feedback_alpha_title" android:textSize="14sp" android:textColor="@color/ink" />
+                <TextView android:id="@+id/feedbackAlphaLabel" style="@style/Label"
+                    android:layout_width="wrap_content" android:layout_marginStart="8dp"
+                    android:text="@string/feedback_alpha_literal" android:textSize="14sp" android:textColor="@color/accent" />
+            </LinearLayout>
+            <SeekBar android:id="@+id/feedbackAlphaBar"
+                android:layout_width="match_parent" android:layout_height="44dp"
+                android:contentDescription="@string/feedback_alpha_title"
+                android:saveEnabled="false" android:max="20" />
+        </LinearLayout>
+
+        <View style="@style/Divider" />
+
+        <TextView style="@style/Detail" android:text="@string/local_detail" />
+        <Button android:id="@+id/btnCaptureAuth" style="@style/OutlineButton"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="8dp" android:text="@string/btn_capture_auth" />
+        <Button android:id="@+id/btnQuickReport"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="8dp" android:text="@string/btn_quick_report" />
+        <LinearLayout style="@style/Row" android:layout_marginTop="8dp">
+            <Button android:id="@+id/btnEmailFeedback" style="@style/PairButton"
+                android:layout_marginEnd="5dp" android:text="@string/btn_email_feedback" />
+            <Button android:id="@+id/btnGitHubIssue" style="@style/PairButton"
+                android:layout_marginStart="5dp" android:text="@string/btn_github_issue" />
+        </LinearLayout>
+
+    </LinearLayout>
+</FrameLayout>

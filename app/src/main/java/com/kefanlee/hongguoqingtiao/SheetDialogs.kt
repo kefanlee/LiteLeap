@@ -98,4 +98,30 @@ internal object SheetDialogs {
         dialog.show()
         return dialog
     }
+
+    /** 统一风格的自定义内容底部悬浮抽屉（24dp 四角圆角 + 平板最大宽度限制）。 */
+    fun showCustom(
+        context: Context,
+        layoutRes: Int,
+        onDismiss: (() -> Unit)? = null,
+        bind: (dialog: BottomSheetDialog, root: View) -> Unit
+    ): BottomSheetDialog {
+        val dialog = BottomSheetDialog(context)
+        val root = LayoutInflater.from(context).inflate(layoutRes, null)
+        bind(dialog, root)
+        dialog.setContentView(root)
+        val dm = context.resources.displayMetrics
+        dialog.behavior.apply {
+            maxWidth = (520 * dm.density).toInt()
+            state = BottomSheetBehavior.STATE_EXPANDED
+            skipCollapsed = true
+        }
+        dialog.setOnShowListener {
+            val sheet = dialog.findViewById<View>(com.google.android.material.R.id.design_bottom_sheet)
+            sheet?.setBackgroundColor(Color.TRANSPARENT)
+        }
+        if (onDismiss != null) dialog.setOnDismissListener { onDismiss() }
+        dialog.show()
+        return dialog
+    }
 }

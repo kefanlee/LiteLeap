@@ -1,100 +1,104 @@
 <?xml version="1.0" encoding="utf-8"?>
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/pageTools"
     android:layout_width="match_parent" android:layout_height="match_parent"
     android:visibility="gone" android:scrollbars="none">
     <LinearLayout style="@style/Page">
 
-        <LinearLayout style="@style/Panel">
-            <TextView style="@style/Label.Section" android:text="@string/section_keep_alive"
-                app:drawableStartCompat="@drawable/ic_access" />
-            <com.google.android.material.materialswitch.MaterialSwitch
-                android:id="@+id/switchHideRecents" style="@style/Toggle"
-                android:text="@string/switch_hide_recents" />
-            <TextView style="@style/Detail" android:text="@string/hide_recents_detail" />
-            <com.google.android.material.materialswitch.MaterialSwitch
-                android:id="@+id/switchKeepAliveNotify" style="@style/Toggle"
-                android:layout_marginTop="6dp" android:text="@string/switch_keep_alive_notify" />
-            <TextView style="@style/Detail" android:text="@string/keep_alive_notify_detail" />
-            <Button android:id="@+id/btnKeepAlive" style="@style/OutlineButton"
-                android:layout_width="match_parent" android:layout_height="wrap_content"
-                android:layout_marginTop="12dp" android:text="@string/btn_keep_alive" />
-        </LinearLayout>
+        <TextView style="@style/GroupHeader" android:layout_marginTop="4dp"
+            android:text="@string/group_stability_feedback" />
 
-        <LinearLayout style="@style/Panel">
-            <TextView style="@style/Label.Section" android:text="@string/section_feedback"
-                app:drawableStartCompat="@drawable/ic_chat" />
-            <com.google.android.material.materialswitch.MaterialSwitch
-                android:id="@+id/switchFeedback" style="@style/Toggle"
-                android:text="@string/switch_feedback" />
-            <TextView style="@style/Detail" android:text="@string/feedback_detail" />
-            <LinearLayout android:id="@+id/feedbackAlphaBox"
-                android:layout_width="match_parent" android:layout_height="wrap_content"
-                android:orientation="vertical" android:layout_marginTop="10dp">
-                <LinearLayout style="@style/Row">
-                    <TextView style="@style/Detail"
-                        android:layout_width="0dp" android:layout_weight="1"
-                        android:text="@string/feedback_alpha_title" android:textSize="14sp" android:textColor="@color/ink" />
-                    <TextView android:id="@+id/feedbackAlphaLabel" style="@style/Label"
-                        android:layout_width="wrap_content" android:layout_marginStart="8dp"
-                        android:text="@string/feedback_alpha_literal" android:textSize="14sp" android:textColor="@color/accent" />
-                </LinearLayout>
-                <SeekBar android:id="@+id/feedbackAlphaBar"
-                    android:layout_width="match_parent" android:layout_height="44dp"
-                    android:contentDescription="@string/feedback_alpha_title"
-                    android:saveEnabled="false" android:max="20" />
+        <LinearLayout style="@style/GroupPanel">
+            <LinearLayout android:id="@+id/rowKeepAlive" style="@style/SettingRow">
+                <ImageView android:layout_width="22dp" android:layout_height="22dp"
+                    android:layout_marginEnd="12dp" android:src="@drawable/ic_access"
+                    android:importantForAccessibility="no" />
+                <TextView style="@style/Label" android:layout_width="0dp" android:layout_weight="1"
+                    android:text="@string/row_keep_alive" android:textSize="15sp" />
+                <TextView android:id="@+id/summaryKeepAlive" style="@style/Detail"
+                    android:layout_width="wrap_content" android:layout_marginTop="0dp"
+                    android:layout_marginEnd="4dp" android:text="@string/summary_suggest" />
+                <ImageView android:layout_width="16dp" android:layout_height="16dp"
+                    android:src="@drawable/ic_chevron" android:importantForAccessibility="no" />
             </LinearLayout>
-            <View style="@style/Divider" />
-            <TextView style="@style/Detail"
-                android:text="@string/local_detail" />
-            <Button android:id="@+id/btnCaptureAuth" style="@style/OutlineButton"
-                android:layout_width="match_parent" android:layout_height="wrap_content"
-                android:layout_marginTop="8dp" android:text="@string/btn_capture_auth" />
-            <Button android:id="@+id/btnQuickReport"
-                android:layout_width="match_parent" android:layout_height="wrap_content"
-                android:layout_marginTop="8dp" android:text="@string/btn_quick_report" />
-            <LinearLayout style="@style/Row" android:layout_marginTop="8dp">
-                <Button android:id="@+id/btnEmailFeedback" style="@style/PairButton"
-                    android:layout_marginEnd="5dp" android:text="@string/btn_email_feedback" />
-                <Button android:id="@+id/btnGitHubIssue" style="@style/PairButton"
-                    android:layout_marginStart="5dp" android:text="@string/btn_github_issue" />
-            </LinearLayout>
-            <Button android:id="@+id/btnViewLog" style="@style/OutlineButton"
-                android:layout_width="match_parent" android:layout_height="wrap_content"
-                android:layout_marginTop="8dp" android:text="@string/btn_view_log" />
-        </LinearLayout>
 
-        <LinearLayout style="@style/Panel">
-            <TextView android:id="@+id/version" style="@style/Label.Section" />
-            <com.google.android.material.materialswitch.MaterialSwitch
-                android:id="@+id/switchAutoUpdate" style="@style/Toggle"
-                android:text="@string/switch_auto_update" />
-            <TextView style="@style/Detail" android:text="@string/update_source" />
-            <LinearLayout android:orientation="horizontal" android:layout_width="match_parent"
-                android:layout_height="wrap_content" android:layout_marginTop="12dp">
-                <Button android:id="@+id/btnCheckUpdate" style="@style/OutlineButton"
-                    android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
-                    android:layout_marginEnd="5dp" android:text="@string/btn_check_update" />
-                <Button android:id="@+id/btnReleases" style="@style/OutlineButton"
-                    android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
-                    android:layout_marginStart="5dp" android:text="@string/btn_releases" />
+            <View style="@style/SettingDivider" />
+
+            <LinearLayout android:id="@+id/rowFeedback" style="@style/SettingRow">
+                <ImageView android:layout_width="22dp" android:layout_height="22dp"
+                    android:layout_marginEnd="12dp" android:src="@drawable/ic_chat"
+                    android:importantForAccessibility="no" />
+                <TextView style="@style/Label" android:layout_width="0dp" android:layout_weight="1"
+                    android:text="@string/row_feedback" android:textSize="15sp" />
+                <TextView android:id="@+id/summaryFeedback" style="@style/Detail"
+                    android:layout_width="wrap_content" android:layout_marginTop="0dp"
+                    android:layout_marginEnd="4dp" android:text="@string/summary_off" />
+                <ImageView android:layout_width="16dp" android:layout_height="16dp"
+                    android:src="@drawable/ic_chevron" android:importantForAccessibility="no" />
+            </LinearLayout>
+
+            <View style="@style/SettingDivider" />
+
+            <LinearLayout android:id="@+id/rowLogs" style="@style/SettingRow">
+                <ImageView android:layout_width="22dp" android:layout_height="22dp"
+                    android:layout_marginEnd="12dp" android:src="@drawable/ic_clock"
+                    android:importantForAccessibility="no" />
+                <TextView style="@style/Label" android:layout_width="0dp" android:layout_weight="1"
+                    android:text="@string/row_logs" android:textSize="15sp" />
+                <TextView android:id="@+id/summaryLogs" style="@style/Detail"
+                    android:layout_width="wrap_content" android:layout_marginTop="0dp"
+                    android:layout_marginEnd="4dp" />
+                <ImageView android:layout_width="16dp" android:layout_height="16dp"
+                    android:src="@drawable/ic_chevron" android:importantForAccessibility="no" />
             </LinearLayout>
         </LinearLayout>
 
-        <LinearLayout style="@style/Row" android:gravity="center" android:layout_marginTop="10dp">
-            <Button android:id="@+id/btnRepo" style="@style/Widget.Material3.Button.TextButton"
-                android:layout_width="wrap_content" android:layout_height="wrap_content"
-                android:text="@string/btn_repo" android:textColor="@color/accent" />
-            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
-                android:text="·" android:textColor="@color/muted" android:paddingHorizontal="4dp" />
-            <Button android:id="@+id/btnDisclaimer" style="@style/Widget.Material3.Button.TextButton"
-                android:layout_width="wrap_content" android:layout_height="wrap_content"
-                android:text="@string/btn_disclaimer" android:textColor="@color/muted" />
+        <TextView style="@style/GroupHeader" android:text="@string/group_about" />
+
+        <LinearLayout style="@style/GroupPanel">
+            <LinearLayout android:id="@+id/rowUpdate" style="@style/SettingRow">
+                <ImageView android:layout_width="22dp" android:layout_height="22dp"
+                    android:layout_marginEnd="12dp" android:src="@drawable/ic_arrow"
+                    android:importantForAccessibility="no" />
+                <TextView style="@style/Label" android:layout_width="0dp" android:layout_weight="1"
+                    android:text="@string/row_update" android:textSize="15sp" />
+                <TextView android:id="@+id/summaryVersion" style="@style/Detail"
+                    android:layout_width="wrap_content" android:layout_marginTop="0dp"
+                    android:layout_marginEnd="4dp" />
+                <ImageView android:layout_width="16dp" android:layout_height="16dp"
+                    android:src="@drawable/ic_chevron" android:importantForAccessibility="no" />
+            </LinearLayout>
+
+            <View style="@style/SettingDivider" />
+
+            <LinearLayout android:id="@+id/rowHelp" style="@style/SettingRow">
+                <ImageView android:layout_width="22dp" android:layout_height="22dp"
+                    android:layout_marginEnd="12dp" android:src="@drawable/ic_help"
+                    android:importantForAccessibility="no" />
+                <TextView style="@style/Label" android:layout_width="0dp" android:layout_weight="1"
+                    android:text="@string/row_help" android:textSize="15sp" />
+                <ImageView android:layout_width="16dp" android:layout_height="16dp"
+                    android:src="@drawable/ic_chevron" android:importantForAccessibility="no" />
+            </LinearLayout>
+
+            <View style="@style/SettingDivider" />
+
+            <LinearLayout android:id="@+id/rowAboutLegal" style="@style/SettingRow">
+                <ImageView android:layout_width="22dp" android:layout_height="22dp"
+                    android:layout_marginEnd="12dp" android:src="@drawable/ic_shield"
+                    android:importantForAccessibility="no" />
+                <TextView style="@style/Label" android:layout_width="0dp" android:layout_weight="1"
+                    android:text="@string/row_about_legal" android:textSize="15sp" />
+                <TextView style="@style/Detail"
+                    android:layout_width="wrap_content" android:layout_marginTop="0dp"
+                    android:layout_marginEnd="4dp" android:text="@string/summary_open_source" />
+                <ImageView android:layout_width="16dp" android:layout_height="16dp"
+                    android:src="@drawable/ic_chevron" android:importantForAccessibility="no" />
+            </LinearLayout>
         </LinearLayout>
 
         <TextView style="@style/Detail"
-            android:layout_marginTop="0dp" android:gravity="center"
+            android:layout_marginTop="16dp" android:gravity="center"
             android:text="@string/study_only_footer" android:textSize="12sp" />
 
     </LinearLayout>

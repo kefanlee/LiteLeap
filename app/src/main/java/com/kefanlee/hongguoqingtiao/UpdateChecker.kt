@@ -135,8 +135,8 @@ internal class UpdateChecker(private val activity: AppCompatActivity) {
     private var busy = false
     private var manual = false
     private var dialogVisible = false
-    private val button = activity.findViewById<Button>(R.id.btnCheckUpdate)
-    private val autoSwitch = activity.findViewById<MaterialSwitch>(R.id.switchAutoUpdate)
+    private var button: Button? = null
+    private var autoSwitch: MaterialSwitch? = null
     private var syncingSwitch = false
     private val permission = activity.registerForActivityResult(
         ActivityResultContracts.StartActivityForResult()
@@ -145,29 +145,51 @@ internal class UpdateChecker(private val activity: AppCompatActivity) {
         if (apk.isFile && canInstall()) install(apk) else failure(R.string.update_install_failed)
     }
 
-    fun bind() {
-        activity.findViewById<Button>(R.id.btnReleases).setOnClickListener { openReleases() }
-        syncSwitch()
-        autoSwitch.setOnCheckedChangeListener { _, checked ->
-            if (syncingSwitch) return@setOnCheckedChangeListener
-            reminders.setAutoPromptEnabled(checked)
-            if (!checked) UpdateNotifier.cancel(activity)
-        }
-        button.setOnClickListener {
-            checkNow()
+    /** 打开「版本与更新」二级底部抽屉 */
+    fun showSettingsSheet() {
+        SheetDialogs.showCustom(
+            context = activity,
+            layoutRes = R.layout.sheet_update_settings,
+            onDismiss = {
+                button = null
+                autoSwitch = null
+            }
+        ) { dialog, root ->
+            root.findViewById<TextView>(R.id.version).text =
+                activity.getString(R.string.version_label, BuildConfig.VERSION_NAME)
+            val sw = root.findViewById<MaterialSwitch>(R.id.switchAutoUpdate)
+            val btn = root.findViewById<Button>(R.id.btnCheckUpdate)
+            autoSwitch = sw
+            button = btn
+            syncSwitch()
+            sw.setOnCheckedChangeListener { _, checked ->
+                if (syncingSwitch) return@setOnCheckedChangeListener
+                reminders.setAutoPromptEnabled(checked)
+                if (!checked) UpdateNotifier.cancel(activity)
+            }
+            btn.isEnabled = !busy
+            btn.setText(if (busy) R.string.update_checking else R.string.btn_check_update)
+            btn.setOnClickListener {
+                dialog.dismiss()
+                checkNow()
+            }
+            root.findViewById<Button>(R.id.btnReleases).setOnClickListener {
+                dialog.dismiss()
+                openReleases()
+            }
         }
     }
 
     fun syncSwitch() {
         syncingSwitch = true
-        autoSwitch.isChecked = reminders.isAutoPromptEnabled()
+        autoSwitch?.isChecked = reminders.isAutoPromptEnabled()
         syncingSwitch = false
     }
 
     fun checkNow() {
         manual = true
-        button.isEnabled = false
-        button.setText(R.string.update_checking)
+        button?.isEnabled = false
+        button?.setText(R.string.update_checking)
         if (!busy) check()
     }
 
@@ -210,8 +232,8 @@ internal class UpdateChecker(private val activity: AppCompatActivity) {
             } finally {
                 manual = false
                 busy = false
-                button.setText(R.string.btn_check_update)
-                button.isEnabled = true
+                button?.setText(R.string.btn_check_update)
+                button?.isEnabled = true
             }
         }
     }
@@ -259,7 +281,7 @@ internal class UpdateChecker(private val activity: AppCompatActivity) {
 
     private fun download(release: GitHubReleases.Release) {
         busy = true
-        button.isEnabled = false
+        button?.isEnabled = false
         var job: Job? = null
         val dialog = BottomSheetDialog(activity)
         val view = activity.layoutInflater.inflate(R.layout.sheet_download, null)
@@ -314,7 +336,7 @@ internal class UpdateChecker(private val activity: AppCompatActivity) {
                 activity.lifecycle.withResumed { failure(R.string.update_invalid) }
             } finally {
                 dialog.dismiss()
-                button.isEnabled = true
+                button?.isEnabled = true
                 busy = false
             }
         }

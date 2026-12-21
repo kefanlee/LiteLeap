@@ -1,77 +1,55 @@
 <?xml version="1.0" encoding="utf-8"?>
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/pageRules"
     android:layout_width="match_parent" android:layout_height="match_parent"
     android:visibility="gone" android:scrollbars="none">
     <LinearLayout style="@style/Page">
 
-        <LinearLayout style="@style/Panel">
-            <TextView style="@style/Label.Section" android:text="@string/timing_title"
-                app:drawableStartCompat="@drawable/ic_clock" />
-            <LinearLayout android:id="@+id/manualTimingsBox"
-                android:layout_width="match_parent" android:layout_height="wrap_content"
-                android:orientation="vertical">
-                <LinearLayout style="@style/Row">
-                    <TextView style="@style/Detail"
-                        android:layout_width="0dp" android:layout_weight="1"
-                        android:text="@string/delay_title" android:textSize="15sp" android:textColor="@color/ink" />
-                    <TextView android:id="@+id/delayLabel" style="@style/Label"
-                        android:layout_width="wrap_content" android:layout_marginStart="8dp"
-                        android:text="@string/delay_literal" android:textSize="15sp" android:textColor="@color/accent" />
-                </LinearLayout>
-                <SeekBar android:id="@+id/delayBar"
-                    android:layout_width="match_parent" android:layout_height="48dp"
-                    android:contentDescription="@string/delay_title"
-                    android:saveEnabled="false" android:max="20" />
-                <LinearLayout style="@style/Row">
-                    <TextView style="@style/Detail"
-                        android:layout_width="0dp" android:layout_weight="1"
-                        android:text="@string/fallback_title" android:textSize="15sp" android:textColor="@color/ink" />
-                    <TextView android:id="@+id/fallbackLabel" style="@style/Label"
-                        android:layout_width="wrap_content" android:layout_marginStart="8dp"
-                        android:text="@string/fallback_literal" android:textSize="15sp" android:textColor="@color/accent" />
-                </LinearLayout>
-                <SeekBar android:id="@+id/fallbackBar"
-                    android:layout_width="match_parent" android:layout_height="48dp"
-                    android:contentDescription="@string/fallback_title"
-                    android:saveEnabled="false" android:max="48" />
-            </LinearLayout>
-            <View style="@style/Divider" android:layout_marginTop="2dp" android:layout_marginBottom="4dp" />
-            <com.google.android.material.materialswitch.MaterialSwitch
-                android:id="@+id/switchFastSkip" style="@style/Toggle"
-                android:text="@string/switch_fast_skip" />
-            <TextView style="@style/Detail" android:text="@string/fast_skip_detail" />
-            <View style="@style/Divider" android:layout_marginTop="10dp" android:layout_marginBottom="4dp" />
-            <com.google.android.material.materialswitch.MaterialSwitch
-                android:id="@+id/switchVisualFallback" style="@style/Toggle"
-                android:text="@string/switch_visual_fallback" />
-            <TextView style="@style/Detail" android:text="@string/visual_detail" />
-        </LinearLayout>
+        <TextView style="@style/GroupHeader" android:layout_marginTop="4dp"
+            android:text="@string/group_skip_and_block" />
 
-        <LinearLayout style="@style/Panel">
-            <TextView style="@style/Label.Section" android:text="@string/switch_ad_block"
-                app:drawableStartCompat="@drawable/ic_shield" />
-            <TextView android:id="@+id/adBlockStatus" style="@style/Detail"
-                android:text="@string/adblock_status_off" />
-            <LinearLayout style="@style/Row" android:layout_marginTop="10dp">
-                <Button android:id="@+id/btnAdBlockDomains" style="@style/PairButton"
-                    android:layout_marginEnd="5dp" android:text="@string/btn_adblock_domains" />
-                <Button android:id="@+id/btnAdBlockTest" style="@style/PairButton"
-                    android:layout_marginStart="5dp" android:text="@string/btn_adblock_test" />
+        <LinearLayout style="@style/GroupPanel">
+            <LinearLayout android:id="@+id/rowSkipStrategy" style="@style/SettingRow">
+                <ImageView android:layout_width="22dp" android:layout_height="22dp"
+                    android:layout_marginEnd="12dp" android:src="@drawable/ic_clock"
+                    android:importantForAccessibility="no" />
+                <TextView style="@style/Label" android:layout_width="0dp" android:layout_weight="1"
+                    android:text="@string/row_skip_strategy" android:textSize="15sp" />
+                <TextView android:id="@+id/summarySkipStrategy" style="@style/Detail"
+                    android:layout_width="wrap_content" android:layout_marginTop="0dp"
+                    android:layout_marginEnd="4dp" android:text="@string/summary_fast_mode" />
+                <ImageView android:layout_width="16dp" android:layout_height="16dp"
+                    android:src="@drawable/ic_chevron" android:importantForAccessibility="no" />
             </LinearLayout>
-            <View style="@style/Divider" />
-            <LinearLayout style="@style/Row">
-                <LinearLayout android:layout_width="0dp" android:layout_weight="1"
-                    android:layout_height="wrap_content" android:orientation="vertical">
-                    <TextView style="@style/Label" android:text="@string/targets_title" android:textSize="15sp" />
-                    <TextView android:id="@+id/targetsText" style="@style/Detail"
-                        android:text="@string/targets_literal" />
-                </LinearLayout>
-                <Button android:id="@+id/btnResetTargets" style="@style/OutlineButton"
-                    android:layout_width="wrap_content" android:layout_height="wrap_content"
-                    android:layout_marginStart="10dp" android:minHeight="40dp"
-                    android:text="@string/btn_reset_targets" android:textSize="13sp" />
+
+            <View style="@style/SettingDivider" />
+
+            <LinearLayout android:id="@+id/rowAdBlockSetting" style="@style/SettingRow">
+                <ImageView android:layout_width="22dp" android:layout_height="22dp"
+                    android:layout_marginEnd="12dp" android:src="@drawable/ic_shield"
+                    android:importantForAccessibility="no" />
+                <TextView style="@style/Label" android:layout_width="0dp" android:layout_weight="1"
+                    android:text="@string/row_ad_block" android:textSize="15sp" />
+                <TextView android:id="@+id/summaryAdBlock" style="@style/Detail"
+                    android:layout_width="wrap_content" android:layout_marginTop="0dp"
+                    android:layout_marginEnd="4dp" android:text="@string/summary_off" />
+                <ImageView android:layout_width="16dp" android:layout_height="16dp"
+                    android:src="@drawable/ic_chevron" android:importantForAccessibility="no" />
+            </LinearLayout>
+
+            <View style="@style/SettingDivider" />
+
+            <LinearLayout android:id="@+id/rowTargets" style="@style/SettingRow">
+                <ImageView android:layout_width="22dp" android:layout_height="22dp"
+                    android:layout_marginEnd="12dp" android:src="@drawable/ic_play"
+                    android:importantForAccessibility="no" />
+                <TextView style="@style/Label" android:layout_width="0dp" android:layout_weight="1"
+                    android:text="@string/row_targets" android:textSize="15sp" />
+                <TextView android:id="@+id/summaryTargets" style="@style/Detail"
+                    android:layout_width="wrap_content" android:layout_marginTop="0dp"
+                    android:layout_marginEnd="4dp" android:text="@string/targets_literal" />
+                <ImageView android:layout_width="16dp" android:layout_height="16dp"
+                    android:src="@drawable/ic_chevron" android:importantForAccessibility="no" />
             </LinearLayout>
         </LinearLayout>
 
