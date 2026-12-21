@@ -181,23 +181,19 @@ class MainActivityTest {
         render(activity, "rules")
         assertTrue(activity.findViewById<View>(R.id.pageRules).isVisible)
         assertFalse(activity.findViewById<View>(R.id.pageHome).isVisible)
-        activity.findViewById<View>(R.id.rowSkipStrategy).performClick()
-        val strategySheet = org.robolectric.shadows.ShadowDialog.getLatestDialog()
-        assertTrue(strategySheet.isShowing)
-        val delayBar = strategySheet.findViewById<SeekBar>(R.id.delayBar)!!
-        val fallbackBar = strategySheet.findViewById<SeekBar>(R.id.fallbackBar)!!
+        val delayBar = activity.findViewById<SeekBar>(R.id.delayBar)
+        val fallbackBar = activity.findViewById<SeekBar>(R.id.fallbackBar)
         assertEquals(0, delayBar.progress)
         assertEquals(1, fallbackBar.progress)
-        assertTrue(strategySheet.findViewById<MaterialSwitch>(R.id.switchFastSkip)!!.isChecked)
+        assertTrue(activity.findViewById<MaterialSwitch>(R.id.switchFastSkip).isChecked)
         assertFalse(delayBar.isEnabled)
         assertFalse(fallbackBar.isEnabled)
-        strategySheet.findViewById<MaterialSwitch>(R.id.switchFastSkip)!!.performClick()
+        activity.findViewById<MaterialSwitch>(R.id.switchFastSkip).performClick()
         assertFalse(Prefs.isFastSkipEnabled(activity))
         assertTrue(delayBar.isEnabled)
         assertTrue(fallbackBar.isEnabled)
-        strategySheet.findViewById<MaterialSwitch>(R.id.switchVisualFallback)!!.performClick()
+        activity.findViewById<MaterialSwitch>(R.id.switchVisualFallback).performClick()
         assertFalse(Prefs.isVisualAdFallbackEnabled(activity))
-        strategySheet.dismiss()
 
         nav.selectedItemId = R.id.navTools
         render(activity, "tools")

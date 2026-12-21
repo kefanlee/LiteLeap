@@ -36,12 +36,6 @@ import java.net.InetAddress
 
 class MainActivity : AppCompatActivity() {
 
-    companion object {
-        private var pendingThemeSnapshot: android.graphics.Bitmap? = null
-        private var pendingRevealX = 0
-        private var pendingRevealY = 0
-    }
-
     // 重装/升级后「无障碍已开启但服务未生效」的自动重绑：每次打开界面最多尝试一次
     private var accessibilityFixTried = false
     private var disclaimerDialog: android.app.Dialog? = null
@@ -57,6 +51,7 @@ class MainActivity : AppCompatActivity() {
 
     // 广告拦截开关：系统 VPN 授权弹窗回来后继续开启
     private var switchAdBlock: MaterialSwitch? = null
+    private var adBlockStatus: TextView? = null
     private var updatingAdBlockSwitch = false
     private var adBlockCheck: Job? = null
     private var activeCaptureButton: Button? = null
@@ -118,7 +113,6 @@ class MainActivity : AppCompatActivity() {
         applySavedThemeMode()
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
-        playPendingThemeReveal()
         applyHideFromRecents(Prefs.isHideFromRecentsEnabled(this))
         AdSkipService.loadSavedLogs(this)
 
@@ -149,17 +143,16 @@ class MainActivity : AppCompatActivity() {
             v.isEnabled = false
             v.animate()
                 .rotationBy(90f)
-                .scaleX(0.82f)
-                .scaleY(0.82f)
-                .setDuration(150L)
+                .scaleX(0.84f)
+                .scaleY(0.84f)
+                .setDuration(120L)
                 .withEndAction {
-                    captureThemeRevealOrigin(v)
                     androidx.appcompat.app.AppCompatDelegate.setDefaultNightMode(
                         if (nextDark) androidx.appcompat.app.AppCompatDelegate.MODE_NIGHT_YES
                         else androidx.appcompat.app.AppCompatDelegate.MODE_NIGHT_NO
                     )
                     @Suppress("DEPRECATION")
-                    overridePendingTransition(0, 0)
+                    overridePendingTransition(R.anim.theme_fade_in, R.anim.theme_fade_out)
                 }
                 .start()
         }
@@ -269,10 +262,34 @@ class MainActivity : AppCompatActivity() {
             if (checked) enableAdBlock() else disableAdBlock()
         }
 
-        // ---- 规则页 & 设置页：分组列表项 → 二级圆角抽屉 ----
-        findViewById<View>(R.id.rowSkipStrategy).setOnClickListener { showSkipStrategySheet() }
-        findViewById<View>(R.id.rowAdBlockSetting).setOnClickListener { showAdBlockSheet() }
-        findViewById<View>(R.id.rowTargets).setOnClickListener { showTargetsSheet() }
+        // ---- 规则页（直接展开，零额外点击）----
+        setupTimings()
+        val switchFastSkip = findViewById<MaterialSwitch>(R.id.switchFastSkip)
+        switchFastSkip.isChecked = Prefs.isFastSkipEnabled(this)
+        updateTimingControlsEnabled(switchFastSkip.isChecked)
+        switchFastSkip.setOnCheckedChangeListener { v, checked ->
+            MotionEffects.hapticTick(v)
+            Prefs.setFastSkipEnabled(this, checked)
+            updateTimingControlsEnabled(checked)
+        }
+        val switchVisualFallback = findViewById<MaterialSwitch>(R.id.switchVisualFallback)
+        switchVisualFallback.isChecked = Prefs.isVisualAdFallbackEnabled(this)
+        switchVisualFallback.setOnCheckedChangeListener { v, checked ->
+            MotionEffects.hapticTick(v)
+            Prefs.setVisualAdFallbackEnabled(this, checked)
+        }
+        adBlockStatus = findViewById(R.id.adBlockStatus)
+        findViewById<Button>(R.id.btnAdBlockTest).setOnClickListener { testAdBlock() }
+        findViewById<Button>(R.id.btnAdBlockDomains).setOnClickListener { showAdBlockDomainsDialog() }
+        val targetsText = findViewById<TextView>(R.id.targetsText)
+        refreshTargetsText(targetsText)
+        findViewById<Button>(R.id.btnResetTargets).setOnClickListener {
+            Prefs.setTargetPackages(this, Prefs.DEFAULT_TARGETS)
+            refreshTargetsText(targetsText)
+            Toast.makeText(this, R.string.targets_literal, Toast.LENGTH_SHORT).show()
+        }
+
+        // ---- 设置页：微信/苹果式分组列表 → 二级圆角抽屉 ----
         findViewById<View>(R.id.rowKeepAlive).setOnClickListener { showKeepAliveSheet() }
         findViewById<View>(R.id.rowFeedback).setOnClickListener { showFeedbackSheet() }
         findViewById<View>(R.id.rowLogs).setOnClickListener { showFullLogDialog() }
@@ -443,83 +460,55 @@ class MainActivity : AppCompatActivity() {
         )
     }
 
-    private fun captureThemeRevealOrigin(anchor: View) {
-        val decor = window.decorView
-        if (decor.width <= 0 || decor.height <= 0) return
-        val loc = IntArray(2)
-        anchor.getLocationInWindow(loc)
-        pendingRevealX = loc[0] + anchor.width / 2
-        pendingRevealY = loc[1] + anchor.height / 2
-        runCatching {
-            val bmp = android.graphics.Bitmap.createBitmap(
-                decor.width, decor.height, android.graphics.Bitmap.Config.ARGB_8888
-            )
-            decor.draw(android.graphics.Canvas(bmp))
-            pendingThemeSnapshot?.recycle()
-            pendingThemeSnapshot = bmp
+    private fun setupTimings() {
+        fun bind(barId: Int, labelId: Int, initial: Int, label: (Int) -> String, save: (Int) -> Unit) {
+            val bar = findViewById<SeekBar>(barId)
+            val value = findViewById<TextView>(labelId)
+            bar.progress = initial
+            value.text = label(bar.progress)
+            bar.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+                override fun onProgressChanged(bar: SeekBar, progress: Int, fromUser: Boolean) {
+                    value.text = label(progress)
+                    if (fromUser) save(progress)
+                }
+                override fun onStartTrackingTouch(bar: SeekBar) = Unit
+                override fun onStopTrackingTouch(bar: SeekBar) = Unit
+            })
         }
+        bind(R.id.delayBar, R.id.delayLabel, (Prefs.getExtraDelayMs(this) / 50).coerceIn(0, 20),
+            { getString(R.string.delay_value, it * 50) }, { Prefs.setExtraDelayMs(this, it * 50) })
+        val fallbackInitial = ((Prefs.getFallbackWaitMs(this) - 200) / 100).coerceIn(0, 48)
+        bind(R.id.fallbackBar, R.id.fallbackLabel, fallbackInitial,
+            {
+                val ms = (it + 2) * 100
+                if (ms % 1000 == 0) getString(R.string.fallback_value, ms / 1000)
+                else getString(R.string.tenths_seconds, ms / 1000, (ms % 1000) / 100)
+            }, { Prefs.setFallbackWaitMs(this, (it + 2) * 100) })
     }
 
-    private fun playPendingThemeReveal() {
-        val snapshot = pendingThemeSnapshot ?: return
-        pendingThemeSnapshot = null
-        val decor = window.decorView as? android.view.ViewGroup ?: run {
-            snapshot.recycle()
-            return
-        }
-        val content = findViewById<View>(android.R.id.content) ?: run {
-            snapshot.recycle()
-            return
-        }
-        val overlay = android.widget.ImageView(this).apply {
-            setImageBitmap(snapshot)
-            scaleType = android.widget.ImageView.ScaleType.FIT_XY
-            layoutParams = android.view.ViewGroup.LayoutParams(
-                android.view.ViewGroup.LayoutParams.MATCH_PARENT,
-                android.view.ViewGroup.LayoutParams.MATCH_PARENT
-            )
-        }
-        // 把旧主题截图垫在底层，对新主题内容层做从日月图标中心向外扩散的圆环揭幕动画，彻底消除闪屏。
-        decor.addView(overlay, 0)
-        content.post {
-            val animsOn = Build.VERSION.SDK_INT < Build.VERSION_CODES.O ||
-                android.animation.ValueAnimator.areAnimatorsEnabled()
-            if (!content.isAttachedToWindow || !animsOn) {
-                decor.removeView(overlay)
-                snapshot.recycle()
-                return@post
-            }
-            val cx = pendingRevealX.coerceIn(0, content.width)
-            val cy = pendingRevealY.coerceIn(0, content.height)
-            val maxRadius = kotlin.math.hypot(
-                maxOf(cx, content.width - cx).toDouble(),
-                maxOf(cy, content.height - cy).toDouble()
-            ).toFloat()
-            val anim = runCatching {
-                android.view.ViewAnimationUtils.createCircularReveal(content, cx, cy, 0f, maxRadius)
-            }.getOrNull()
-            if (anim == null) {
-                decor.removeView(overlay)
-                snapshot.recycle()
-                return@post
-            }
-            anim.duration = 340L
-            anim.interpolator = android.view.animation.PathInterpolator(0.4f, 0f, 0.2f, 1f)
-            anim.addListener(object : android.animation.AnimatorListenerAdapter() {
-                override fun onAnimationEnd(animation: android.animation.Animator) {
-                    decor.removeView(overlay)
-                    snapshot.recycle()
-                }
-            })
-            anim.start()
+    private fun updateTimingControlsEnabled(fastSkip: Boolean) {
+        val box = findViewById<View>(R.id.manualTimingsBox)
+        val delayBar = findViewById<SeekBar>(R.id.delayBar)
+        val fallbackBar = findViewById<SeekBar>(R.id.fallbackBar)
+        val delayLabel = findViewById<TextView>(R.id.delayLabel)
+        val fallbackLabel = findViewById<TextView>(R.id.fallbackLabel)
+        val manual = !fastSkip
+        delayBar.isEnabled = manual
+        fallbackBar.isEnabled = manual
+        box.alpha = if (manual) 1f else 0.42f
+        if (fastSkip) {
+            delayLabel.setText(R.string.fast_skip_override)
+            fallbackLabel.setText(R.string.fast_skip_override)
+        } else {
+            delayLabel.text = getString(R.string.delay_value, delayBar.progress * 50)
+            val ms = (fallbackBar.progress + 2) * 100
+            fallbackLabel.text = if (ms % 1000 == 0) getString(R.string.fallback_value, ms / 1000)
+            else getString(R.string.tenths_seconds, ms / 1000, (ms % 1000) / 100)
         }
     }
 
     private fun refreshSettingSummaries() {
-        findViewById<TextView>(R.id.summarySkipStrategy).setText(
-            if (Prefs.isFastSkipEnabled(this)) R.string.summary_fast_mode else R.string.summary_manual_mode
-        )
-        refreshTargetsText(findViewById(R.id.summaryTargets))
+        refreshTargetsText(findViewById(R.id.targetsText))
         val pm = getSystemService(android.os.PowerManager::class.java)
         val batteryOk = pm?.isIgnoringBatteryOptimizations(packageName) == true
         findViewById<TextView>(R.id.summaryKeepAlive).setText(
@@ -535,105 +524,6 @@ class MainActivity : AppCompatActivity() {
         findViewById<TextView>(R.id.summaryLogs).text =
             getString(R.string.summary_logs_fmt, AdSkipService.logs.value.size)
         findViewById<TextView>(R.id.summaryVersion).text = "v${BuildConfig.VERSION_NAME}"
-    }
-
-    private fun showSkipStrategySheet() {
-        SheetDialogs.showCustom(this, R.layout.sheet_skip_strategy, onDismiss = { refreshSettingSummaries() }) { _, root ->
-            val switchFastSkip = root.findViewById<MaterialSwitch>(R.id.switchFastSkip)
-            val switchVisualFallback = root.findViewById<MaterialSwitch>(R.id.switchVisualFallback)
-            val box = root.findViewById<View>(R.id.manualTimingsBox)
-            val delayBar = root.findViewById<SeekBar>(R.id.delayBar)
-            val fallbackBar = root.findViewById<SeekBar>(R.id.fallbackBar)
-            val delayLabel = root.findViewById<TextView>(R.id.delayLabel)
-            val fallbackLabel = root.findViewById<TextView>(R.id.fallbackLabel)
-
-            fun formatFallback(step: Int): String {
-                val ms = (step + 2) * 100
-                return if (ms % 1000 == 0) getString(R.string.fallback_value, ms / 1000)
-                else getString(R.string.tenths_seconds, ms / 1000, (ms % 1000) / 100)
-            }
-
-            fun updateManualEnabled(fast: Boolean) {
-                val manual = !fast
-                delayBar.isEnabled = manual
-                fallbackBar.isEnabled = manual
-                box.alpha = if (manual) 1f else 0.42f
-                if (fast) {
-                    delayLabel.setText(R.string.fast_skip_override)
-                    fallbackLabel.setText(R.string.fast_skip_override)
-                } else {
-                    delayLabel.text = getString(R.string.delay_value, delayBar.progress * 50)
-                    fallbackLabel.text = formatFallback(fallbackBar.progress)
-                }
-            }
-
-            delayBar.progress = (Prefs.getExtraDelayMs(this) / 50).coerceIn(0, 20)
-            fallbackBar.progress = ((Prefs.getFallbackWaitMs(this) - 200) / 100).coerceIn(0, 48)
-            delayBar.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
-                override fun onProgressChanged(bar: SeekBar, progress: Int, fromUser: Boolean) {
-                    delayLabel.text = getString(R.string.delay_value, progress * 50)
-                    if (fromUser) Prefs.setExtraDelayMs(this@MainActivity, progress * 50)
-                }
-                override fun onStartTrackingTouch(bar: SeekBar) = Unit
-                override fun onStopTrackingTouch(bar: SeekBar) = Unit
-            })
-            fallbackBar.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
-                override fun onProgressChanged(bar: SeekBar, progress: Int, fromUser: Boolean) {
-                    fallbackLabel.text = formatFallback(progress)
-                    if (fromUser) Prefs.setFallbackWaitMs(this@MainActivity, (progress + 2) * 100)
-                }
-                override fun onStartTrackingTouch(bar: SeekBar) = Unit
-                override fun onStopTrackingTouch(bar: SeekBar) = Unit
-            })
-
-            switchFastSkip.isChecked = Prefs.isFastSkipEnabled(this)
-            updateManualEnabled(switchFastSkip.isChecked)
-            switchFastSkip.setOnCheckedChangeListener { v, checked ->
-                MotionEffects.hapticTick(v)
-                Prefs.setFastSkipEnabled(this, checked)
-                updateManualEnabled(checked)
-                refreshSettingSummaries()
-            }
-            switchVisualFallback.isChecked = Prefs.isVisualAdFallbackEnabled(this)
-            switchVisualFallback.setOnCheckedChangeListener { v, checked ->
-                MotionEffects.hapticTick(v)
-                Prefs.setVisualAdFallbackEnabled(this, checked)
-            }
-        }
-    }
-
-    private fun showAdBlockSheet() {
-        val enabled = Prefs.isAdBlockEnabled(this)
-        val active = enabled && AdBlockState.running.value
-        val latest = AdBlockState.recent.value.firstOrNull()
-        val msg = when {
-            !enabled -> getString(R.string.adblock_status_off)
-            !active -> getString(R.string.adblock_status_waiting)
-            latest == null -> getString(R.string.adblock_status_on_none)
-            else -> getString(R.string.adblock_status_on_fmt, AdBlockState.blockedCount.value, latest)
-        }
-        SheetDialogs.show(
-            context = this,
-            title = getString(R.string.switch_ad_block),
-            message = msg,
-            primary = SheetDialogs.Action(getString(R.string.btn_adblock_domains)) { showAdBlockDomainsDialog() },
-            secondary = SheetDialogs.Action(getString(R.string.btn_adblock_test)) { testAdBlock() }
-        )
-    }
-
-    private fun showTargetsSheet() {
-        val current = Prefs.getTargetPackages(this).sorted().joinToString("、") { friendlyAppName(it) }
-        SheetDialogs.show(
-            context = this,
-            title = getString(R.string.targets_title),
-            message = current,
-            primary = SheetDialogs.Action(getString(R.string.btn_reset_targets)) {
-                Prefs.setTargetPackages(this, Prefs.DEFAULT_TARGETS)
-                refreshSettingSummaries()
-                Toast.makeText(this, R.string.targets_literal, Toast.LENGTH_SHORT).show()
-            },
-            secondary = SheetDialogs.Action(getString(android.R.string.ok))
-        )
     }
 
     private fun showKeepAliveSheet() {
@@ -1061,10 +951,12 @@ class MainActivity : AppCompatActivity() {
             enabled -> getString(R.string.block_paused_vpn)
             else -> getString(R.string.block_detail)
         }
-        findViewById<TextView>(R.id.summaryAdBlock).text = when {
-            active -> getString(R.string.block_count, AdBlockState.blockedCount.value)
-            enabled -> getString(R.string.block_paused_vpn)
-            else -> getString(R.string.summary_off)
+        val latest = AdBlockState.recent.value.firstOrNull()
+        adBlockStatus?.text = when {
+            !enabled -> getString(R.string.adblock_status_off)
+            !active -> getString(R.string.adblock_status_waiting)
+            latest == null -> getString(R.string.adblock_status_on_none)
+            else -> getString(R.string.adblock_status_on_fmt, AdBlockState.blockedCount.value, latest)
         }
     }
 
