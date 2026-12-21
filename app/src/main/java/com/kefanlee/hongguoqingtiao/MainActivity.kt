@@ -830,8 +830,8 @@ class MainActivity : AppCompatActivity() {
 
     /** 监测应用的友好名称（界面展示用；未知包名原样显示） */
     private fun friendlyAppName(pkg: String): String = when (pkg) {
-        Prefs.DEFAULT_TARGET -> "红果短剧"
-        Prefs.TARGET_MANJU -> "红果免费漫剧"
+        Prefs.DEFAULT_TARGET -> "某果短剧"
+        Prefs.TARGET_MANJU -> "某果免费漫剧"
         else -> pkg
     }
 

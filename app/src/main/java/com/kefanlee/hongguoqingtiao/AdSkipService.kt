@@ -291,7 +291,7 @@ class AdSkipService : AccessibilityService() {
         // 老版本升级后这一步会自动把「红果免费漫剧」补进监测列表
         if (Prefs.getTargetPackages(this) != Prefs.DEFAULT_TARGETS) {
             Prefs.setTargetPackages(this, Prefs.DEFAULT_TARGETS)
-            appendLog("已重置监测列表为：红果短剧 + 红果免费漫剧")
+            appendLog("已重置监测列表为：某果短剧 + 某果免费漫剧")
         }
         val dm = resources.displayMetrics
         val orient = if (dm.heightPixels >= dm.widthPixels) "竖屏" else "横屏"
@@ -1047,7 +1047,7 @@ class AdSkipService : AccessibilityService() {
         val sb = StringBuilder()
         sb.appendLine("== 轻跃 · 问题反馈 ==")
         sb.appendLine("用户描述: ${if (note.isEmpty()) "（未填写）" else note}")
-        sb.appendLine("来源: " + if (feedbackSource == FeedbackSource.IN_APP) "应用内按钮" else "红果内悬浮按钮")
+        sb.appendLine("来源: " + if (feedbackSource == FeedbackSource.IN_APP) "应用内按钮" else "某果内悬浮按钮")
         sb.appendLine("时间: " + SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.getDefault()).format(Date()))
         sb.appendLine("版本: ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})")
         sb.appendLine("设备: ${Build.MANUFACTURER} ${Build.MODEL} / Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})")
