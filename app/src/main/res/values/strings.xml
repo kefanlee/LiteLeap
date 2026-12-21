@@ -37,8 +37,9 @@
     <string name="btn_clear_log">清空</string>
     <string name="btn_share_log">分享日志</string>
 
-    <string name="section_settings">跳过规则</string>
-    <string name="section_log">运行日志</string>
+    <string name="section_settings">广告净化</string>
+    <string name="section_keep_alive">后台保活</string>
+    <string name="cd_toggle_theme">切换深色模式</string>
 
     <string name="switch_auto">自动上滑</string>
     <string name="switch_feedback">显示反馈悬浮球</string>
@@ -105,10 +106,8 @@
     <string name="feedback_input_submit">分享给好友</string>
     <string name="feedback_input_cancel">取消</string>
 
-    <string name="section_feedback">问题反馈</string>
+    <string name="section_feedback">反馈与日志</string>
     <string name="a11y_rebind_failed_hint">无障碍服务未响应，请前往「服务设置」关闭开关后重新开启</string>
-    <string name="switch_dark_mode">深色模式</string>
-    <string name="dark_mode_detail">手动开启或关闭深色界面，未设置时默认跟随系统。</string>
     <string name="switch_auto_update">自动提醒新版本</string>
     <string name="update_source">有新版本时自动提醒，可随时关闭；手动检查始终可用。</string>
     <string name="btn_repo">开源仓库</string>
@@ -157,8 +156,8 @@
     <string name="version_label">轻跃 · LiteLeap v%1$s</string>
     <string name="status_paused">自动上滑已暂停</string>
     <string name="nav_home">首页</string>
-    <string name="nav_rules">规则</string>
-    <string name="nav_tools">工具</string>
+    <string name="nav_rules">净化</string>
+    <string name="nav_tools">我的</string>
     <string name="today_count_title">今日跳过</string>
     <string name="count_title">累计跳过</string>
     <string name="count_unit">次</string>

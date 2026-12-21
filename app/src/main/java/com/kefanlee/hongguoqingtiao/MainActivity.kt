@@ -128,7 +128,7 @@ class MainActivity : AppCompatActivity() {
         }
         findViewById<TextView>(R.id.version).text =
             getString(R.string.version_label, BuildConfig.VERSION_NAME)
-        val switchDarkMode = findViewById<MaterialSwitch>(R.id.switchDarkMode)
+        val btnThemeToggle = findViewById<android.widget.ImageButton>(R.id.btnThemeToggle)
         val isNightNow = when (Prefs.getThemeMode(this)) {
             Prefs.THEME_DARK -> true
             Prefs.THEME_LIGHT -> false
@@ -136,15 +136,26 @@ class MainActivity : AppCompatActivity() {
                 android.content.res.Configuration.UI_MODE_NIGHT_MASK) ==
                 android.content.res.Configuration.UI_MODE_NIGHT_YES
         }
-        switchDarkMode.isChecked = isNightNow
-        switchDarkMode.setOnCheckedChangeListener { v, checked ->
+        btnThemeToggle.setImageResource(if (isNightNow) R.drawable.ic_sun else R.drawable.ic_moon)
+        btnThemeToggle.setOnClickListener { v ->
             MotionEffects.hapticTick(v)
-            val mode = if (checked) Prefs.THEME_DARK else Prefs.THEME_LIGHT
-            Prefs.setThemeMode(this, mode)
-            androidx.appcompat.app.AppCompatDelegate.setDefaultNightMode(
-                if (checked) androidx.appcompat.app.AppCompatDelegate.MODE_NIGHT_YES
-                else androidx.appcompat.app.AppCompatDelegate.MODE_NIGHT_NO
-            )
+            val nextDark = !isNightNow
+            Prefs.setThemeMode(this, if (nextDark) Prefs.THEME_DARK else Prefs.THEME_LIGHT)
+            v.isEnabled = false
+            v.animate()
+                .rotationBy(90f)
+                .scaleX(0.82f)
+                .scaleY(0.82f)
+                .setDuration(150L)
+                .withEndAction {
+                    androidx.appcompat.app.AppCompatDelegate.setDefaultNightMode(
+                        if (nextDark) androidx.appcompat.app.AppCompatDelegate.MODE_NIGHT_YES
+                        else androidx.appcompat.app.AppCompatDelegate.MODE_NIGHT_NO
+                    )
+                    @Suppress("DEPRECATION")
+                    overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out)
+                }
+                .start()
         }
         val statusPill = findViewById<TextView>(R.id.statusPill)
         val stateText = findViewById<TextView>(R.id.stateText)
@@ -205,10 +216,7 @@ class MainActivity : AppCompatActivity() {
 
         setupTimings()
         val targetsText = findViewById<TextView>(R.id.targetsText)
-        val logView = findViewById<TextView>(R.id.logView)
         val btnViewLog = findViewById<Button>(R.id.btnViewLog)
-        val btnClearLog = findViewById<Button>(R.id.btnClearLog)
-        val btnShareLog = findViewById<Button>(R.id.btnShareLog)
 
         fun renderService() {
             val up = AdSkipService.running.value
@@ -418,10 +426,7 @@ class MainActivity : AppCompatActivity() {
                 Toast.makeText(this, R.string.toast_service_not_running, Toast.LENGTH_SHORT).show()
             }
         }
-        logView.setOnClickListener { showFullLogDialog() }
         btnViewLog.setOnClickListener { showFullLogDialog() }
-        btnClearLog.setOnClickListener { AdSkipService.clearLogs(this) }
-        btnShareLog.setOnClickListener { shareLogs() }
 
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
@@ -457,16 +462,12 @@ class MainActivity : AppCompatActivity() {
                 }
                 launch {
                     AdSkipService.logs.collect { list ->
-                        logView.text = list.takeLast(10).reversed().joinToString("\n")
-                            .ifEmpty { getString(R.string.log_empty) }
                         btnViewLog.text = getString(
                             R.string.btn_view_log_fmt,
                             list.size,
                             AdSkipService.MAX_LOG_ENTRIES
                         )
                         btnViewLog.isEnabled = list.isNotEmpty()
-                        btnClearLog.isEnabled = list.isNotEmpty()
-                        btnShareLog.isEnabled = list.isNotEmpty()
                     }
                 }
                 launch {
@@ -569,7 +570,7 @@ class MainActivity : AppCompatActivity() {
                 Toast.makeText(this, R.string.log_copied, Toast.LENGTH_SHORT).show()
             },
             secondary = SheetDialogs.Action(getString(R.string.btn_share_log)) { shareLogs() },
-            tertiary = SheetDialogs.Action(getString(android.R.string.ok))
+            tertiary = SheetDialogs.Action(getString(R.string.btn_clear_log)) { AdSkipService.clearLogs(this) }
         )
     }
 

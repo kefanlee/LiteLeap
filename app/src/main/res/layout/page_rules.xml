@@ -60,27 +60,18 @@
                 <Button android:id="@+id/btnAdBlockTest" style="@style/PairButton"
                     android:layout_marginStart="5dp" android:text="@string/btn_adblock_test" />
             </LinearLayout>
-        </LinearLayout>
-
-        <LinearLayout style="@style/Panel">
-            <TextView style="@style/Label.Section" android:text="@string/targets_title"
-                app:drawableStartCompat="@drawable/ic_play" />
-            <TextView android:id="@+id/targetsText" style="@style/Detail"
-                android:text="@string/targets_literal" />
-            <View style="@style/Divider" android:layout_marginTop="10dp" android:layout_marginBottom="4dp" />
-            <com.google.android.material.materialswitch.MaterialSwitch
-                android:id="@+id/switchHideRecents" style="@style/Toggle"
-                android:text="@string/switch_hide_recents" />
-            <TextView style="@style/Detail" android:text="@string/hide_recents_detail" />
-            <com.google.android.material.materialswitch.MaterialSwitch
-                android:id="@+id/switchKeepAliveNotify" style="@style/Toggle"
-                android:layout_marginTop="6dp" android:text="@string/switch_keep_alive_notify" />
-            <TextView style="@style/Detail" android:text="@string/keep_alive_notify_detail" />
-            <LinearLayout style="@style/Row" android:layout_marginTop="12dp">
-                <Button android:id="@+id/btnKeepAlive" style="@style/PairButton"
-                    android:layout_marginEnd="5dp" android:text="@string/btn_keep_alive" />
-                <Button android:id="@+id/btnResetTargets" style="@style/PairButton"
-                    android:layout_marginStart="5dp" android:text="@string/btn_reset_targets" />
+            <View style="@style/Divider" />
+            <LinearLayout style="@style/Row">
+                <LinearLayout android:layout_width="0dp" android:layout_weight="1"
+                    android:layout_height="wrap_content" android:orientation="vertical">
+                    <TextView style="@style/Label" android:text="@string/targets_title" android:textSize="15sp" />
+                    <TextView android:id="@+id/targetsText" style="@style/Detail"
+                        android:text="@string/targets_literal" />
+                </LinearLayout>
+                <Button android:id="@+id/btnResetTargets" style="@style/OutlineButton"
+                    android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    android:layout_marginStart="10dp" android:minHeight="40dp"
+                    android:text="@string/btn_reset_targets" android:textSize="13sp" />
             </LinearLayout>
         </LinearLayout>
 
