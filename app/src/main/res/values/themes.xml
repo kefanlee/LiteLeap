@@ -8,7 +8,7 @@
         <item name="android:textColorPrimary">@color/ink</item>
         <item name="android:textColorSecondary">@color/muted</item>
         <item name="colorPrimary">@color/accent</item>
-        <item name="colorOnPrimary">@color/panel</item>
+        <item name="colorOnPrimary">#FFFFFF</item>
         <item name="colorPrimaryContainer">@color/soft</item>
         <item name="colorOnPrimaryContainer">@color/accent</item>
         <item name="colorSecondaryContainer">@color/soft</item>
@@ -30,7 +30,7 @@
         <item name="windowMinWidthMajor">92%</item>
         <item name="windowMinWidthMinor">92%</item>
         <item name="colorPrimary">@color/accent</item>
-        <item name="colorOnPrimary">@color/panel</item>
+        <item name="colorOnPrimary">#FFFFFF</item>
         <item name="colorSurface">@color/panel</item>
         <item name="colorOnSurface">@color/ink</item>
         <item name="materialButtonStyle">@style/PrimaryButton</item>

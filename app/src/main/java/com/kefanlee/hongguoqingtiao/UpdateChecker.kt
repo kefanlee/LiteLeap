@@ -308,7 +308,9 @@ internal class UpdateChecker(private val activity: AppCompatActivity) {
                 activity.lifecycle.withResumed { install(apk) }
             } catch (e: CancellationException) {
                 throw e
-            } catch (_: Exception) {
+            } catch (e: Exception) {
+                val detail = e.message?.take(80)?.let { "：$it" }.orEmpty()
+                AdSkipService.appendLogExternal("更新下载失败：${e.javaClass.simpleName}$detail")
                 activity.lifecycle.withResumed { failure(R.string.update_invalid) }
             } finally {
                 dialog.dismiss()

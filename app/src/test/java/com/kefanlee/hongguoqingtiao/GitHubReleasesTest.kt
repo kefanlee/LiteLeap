@@ -52,11 +52,18 @@ class GitHubReleasesTest {
             body.replace("prerelease\":false", "prerelease\":true"),
             body.replace("uploaded", "new"),
             body.replace(url, "https://example.org/other.apk"),
+            body.replace(url, "https://github.com/otheruser/LiteLeap/releases/download/v1.0.1/LiteLeap-1.0.1.apk"),
             body.replace(url, url.replace("v1.0.1", "v1.0.2")),
             body.replace(digest, "invalid")
         ).forEach { json ->
             assertThrows(Exception::class.java) { GitHubReleases.parse(json) }
         }
+        // Renaming the repo or APK under the same owner must still pass parse (signature check runs after download)
+        val renamedUrl = "https://github.com/kefanlee/FutureApp/releases/download/v1.0.1/FutureApp-1.0.1.apk"
+        val renamedBody = body
+            .replace("LiteLeap-1.0.1.apk", "FutureApp-1.0.1.apk")
+            .replace(url.replace("LiteLeap-1.0.1.apk", "FutureApp-1.0.1.apk"), renamedUrl)
+        assertEquals(renamedUrl, GitHubReleases.parse(renamedBody).url)
     }
 
     @Test fun incompleteOversizedOrCorruptDownloadsCannotPass() {

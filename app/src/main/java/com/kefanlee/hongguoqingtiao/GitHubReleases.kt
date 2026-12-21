@@ -14,16 +14,19 @@ import java.net.URL
 import java.security.MessageDigest
 
 internal object GitHubReleases {
-    private const val REPO = "kefanlee/LiteLeap"
+    private const val OWNER = "kefanlee"
+    private const val REPO_NAME = "LiteLeap"
+    private const val REPO = "$OWNER/$REPO_NAME"
     const val REPO_URL = "https://github.com/$REPO"
     const val ISSUES_URL = "$REPO_URL/issues/new"
     const val FEEDBACK_EMAIL = "3505533435@qq.com"
     const val PAGE = "$REPO_URL/releases"
-    const val APK_PATH = "update/LiteLeap.apk"
+    const val APK_PATH = "update/release.apk"
     private const val API = "https://api.github.com/repos/$REPO/releases/latest"
     private const val CDN_BASE = "https://fastly.jsdelivr.net/gh/$REPO@main"
     private val DOWNLOAD_MIRRORS = listOf(
-        "https://ghfast.top/",
+        "https://gh-proxy.org/",
+        "https://hk.gh-proxy.org/",
         "https://gh-proxy.com/"
     )
     private const val MAX_SIZE = 128L * 1024 * 1024
@@ -58,12 +61,16 @@ internal object GitHubReleases {
         val assets = data.getJSONArray("assets")
         val apks = (0 until assets.length()).map { assets.getJSONObject(it) }
             .filter { it.optString("state") == "uploaded" && it.optString("name").endsWith(".apk") }
-        val asset = apks.singleOrNull { it.getString("name") == "LiteLeap-$version.apk" }
+        val asset = apks.singleOrNull { it.getString("name") == "$REPO_NAME-$version.apk" }
             ?: apks.single()
         val name = asset.getString("name")
         require(Regex("""[a-zA-Z0-9_-][a-zA-Z0-9._-]*[.]apk""").matches(name))
         val url = asset.getString("browser_download_url")
-        require(url == "$PAGE/download/$tag/$name")
+        // 允许同一作者账号下仓库/安装包改名后的官方重定向，下载后仍严格校验原始包名与签名证书。
+        val urlPattern = Regex(
+            """^https://github\.com/$OWNER/[A-Za-z0-9._-]+/releases/download/${Regex.escape(tag)}/${Regex.escape(name)}$"""
+        )
+        require(urlPattern.matches(url))
         val size = asset.getLong("size")
         require(size in 1..MAX_SIZE)
         val digest = if (asset.isNull("digest")) null else asset.getString("digest")
@@ -101,12 +108,22 @@ internal object GitHubReleases {
         connection.inputStream.bufferedReader().use { parse(it.readText()) }
     }
 
-    private suspend fun latestFromRedirect(): Release? = request("$PAGE/latest") { connection ->
-        connection.instanceFollowRedirects = false
-        val location = connection.getHeaderField("Location") ?: return@request null
-        val tag = Regex("""/releases/tag/(v[0-9]+[.][0-9]+[.][0-9]+)$""").find(location)?.groupValues?.get(1)
-            ?: return@request null
-        buildFallbackRelease(tag)
+    private suspend fun latestFromRedirect(): Release? {
+        var currentUrl = "$PAGE/latest"
+        repeat(3) {
+            val location = request(currentUrl) { connection ->
+                connection.instanceFollowRedirects = false
+                connection.getHeaderField("Location")
+            } ?: return null
+            val match = Regex("""^https://github\.com/$OWNER/([A-Za-z0-9._-]+)/releases/tag/(v[0-9]+[.][0-9]+[.][0-9]+)$""")
+                .matchEntire(location)
+            if (match != null) {
+                return buildFallbackRelease(match.groupValues[2], match.groupValues[1])
+            }
+            if (!location.startsWith("https://github.com/$OWNER/")) return null
+            currentUrl = location
+        }
+        return null
     }
 
     private suspend fun latestFromCdn(): Release? = request("$CDN_BASE/app/build.gradle.kts") { connection ->
@@ -114,18 +131,19 @@ internal object GitHubReleases {
         val gradle = connection.inputStream.bufferedReader().use { it.readText() }
         val version = Regex("""versionName\s*=\s*"([0-9]+[.][0-9]+[.][0-9]+)"""").find(gradle)?.groupValues?.get(1)
             ?: return@request null
-        buildFallbackRelease("v$version")
+        buildFallbackRelease("v$version", REPO_NAME)
     }
 
-    private suspend fun buildFallbackRelease(tag: String): Release {
+    private suspend fun buildFallbackRelease(tag: String, repoName: String): Release {
         val version = tag.removePrefix("v")
+        val cdn = "https://fastly.jsdelivr.net/gh/$OWNER/$repoName@main"
         val notes = runCatching {
-            request("$CDN_BASE/docs/releases/$tag.md") { c ->
+            request("$cdn/docs/releases/$tag.md") { c ->
                 if (c.responseCode == 200) c.inputStream.bufferedReader().use { it.readText().trim().take(1200) }
                 else ""
             }
         }.getOrDefault("")
-        val url = "$PAGE/download/$tag/LiteLeap-$version.apk"
+        val url = "https://github.com/$OWNER/$repoName/releases/download/$tag/$repoName-$version.apk"
         return Release(version, notes, url, size = -1L, digest = null)
     }
 
@@ -148,6 +166,7 @@ internal object GitHubReleases {
                 currentCoroutineContext().ensureActive()
                 verifyApk(ctx, temp, release.version)
                 val destination = File(ctx.cacheDir, APK_PATH)
+                destination.delete()
                 check(temp.renameTo(destination))
                 return destination
             } catch (e: kotlinx.coroutines.CancellationException) {

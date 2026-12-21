@@ -19,7 +19,8 @@
 
             <TextView android:id="@+id/pageTitle" style="@style/Label"
                 android:layout_width="0dp" android:layout_weight="1"
-                android:text="@string/app_name" android:textSize="25sp" />
+                android:layout_marginEnd="10dp" android:maxLines="1" android:ellipsize="end"
+                android:text="@string/app_name" android:textSize="22sp" />
 
             <TextView android:id="@+id/statusPill"
                 android:layout_width="wrap_content" android:layout_height="wrap_content"
