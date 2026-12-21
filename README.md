@@ -1,8 +1,8 @@
-<img src="docs/previews/launcher.png" width="88" alt="红果轻跳图标">
+<img src="docs/previews/launcher.png" width="88" alt="轻跃图标">
 
-# 红果轻跳 · HongGuoQingTiao
+# 轻跃 · LiteLeap
 
-[下载最新正式版](https://github.com/kefanlee/HongGuoQingTiao/releases/latest) · [版本记录](https://github.com/kefanlee/HongGuoQingTiao/releases) · [反馈问题](https://github.com/kefanlee/HongGuoQingTiao/issues)
+[下载最新正式版](https://github.com/kefanlee/LiteLeap/releases/latest) · [版本记录](https://github.com/kefanlee/LiteLeap/releases) · [反馈问题](https://github.com/kefanlee/LiteLeap/issues)
 
 开源免费的 Android 广告自动跳过工具，支持 Android 7.0 及以上的手机、平板与折叠屏，适配**红果短剧**和**红果免费漫剧**。
 
@@ -22,8 +22,8 @@
 
 ## 安装与使用
 
-1. 前往 [Releases 最新正式版](https://github.com/kefanlee/HongGuoQingTiao/releases/latest) 下载 `.apk` 安装，首次打开阅读并同意免责声明。
-2. 在首页点击「开启无障碍服务」，启用「红果轻跳 · 自动上滑」。
+1. 前往 [Releases 最新正式版](https://github.com/kefanlee/LiteLeap/releases/latest) 下载 `.apk` 安装，首次打开阅读并同意免责声明。
+2. 在首页点击「开启无障碍服务」，启用「轻跃 · 自动上滑」。
 3. 点击「打开红果」即可自动运行；如需进一步减少广告，可在首页开启「拦截广告请求」，或在红果「设置 → 关于红果 → 了解与管理广告推送」中关闭个性化与程序化广告。
 
 > **防掉线提示**：国产系统（华为/小米/OPPO/vivo 等）一键清理后台时可能连带关闭无障碍服务，建议在「规则 → 防杀后台保活」中完成电池白名单与自启动设置，并在多任务界面下拉锁定本应用。

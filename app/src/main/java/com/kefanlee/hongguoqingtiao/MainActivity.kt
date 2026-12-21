@@ -613,7 +613,7 @@ class MainActivity : AppCompatActivity() {
         }
         val intent = Intent(Intent.ACTION_SENDTO, android.net.Uri.parse("mailto:${GitHubReleases.FEEDBACK_EMAIL}")).apply {
             putExtra(Intent.EXTRA_EMAIL, arrayOf(GitHubReleases.FEEDBACK_EMAIL))
-            putExtra(Intent.EXTRA_SUBJECT, "[红果轻跳反馈] v${BuildConfig.VERSION_NAME}")
+            putExtra(Intent.EXTRA_SUBJECT, "[轻跃反馈] v${BuildConfig.VERSION_NAME}")
             putExtra(Intent.EXTRA_TEXT, body)
         }
         try {

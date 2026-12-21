@@ -14,12 +14,12 @@ import java.net.URL
 import java.security.MessageDigest
 
 internal object GitHubReleases {
-    private const val REPO = "kefanlee/HongGuoQingTiao"
+    private const val REPO = "kefanlee/LiteLeap"
     const val REPO_URL = "https://github.com/$REPO"
     const val ISSUES_URL = "$REPO_URL/issues/new"
     const val FEEDBACK_EMAIL = "3505533435@qq.com"
     const val PAGE = "$REPO_URL/releases"
-    const val APK_PATH = "update/HongGuoQingTiao.apk"
+    const val APK_PATH = "update/LiteLeap.apk"
     private const val API = "https://api.github.com/repos/$REPO/releases/latest"
     private const val CDN_BASE = "https://fastly.jsdelivr.net/gh/$REPO@main"
     private val DOWNLOAD_MIRRORS = listOf(
@@ -58,7 +58,7 @@ internal object GitHubReleases {
         val assets = data.getJSONArray("assets")
         val apks = (0 until assets.length()).map { assets.getJSONObject(it) }
             .filter { it.optString("state") == "uploaded" && it.optString("name").endsWith(".apk") }
-        val asset = apks.singleOrNull { it.getString("name") == "HongGuoQingTiao-$version.apk" }
+        val asset = apks.singleOrNull { it.getString("name") == "LiteLeap-$version.apk" }
             ?: apks.single()
         val name = asset.getString("name")
         require(Regex("""[a-zA-Z0-9_-][a-zA-Z0-9._-]*[.]apk""").matches(name))
@@ -78,7 +78,7 @@ internal object GitHubReleases {
             connection.connectTimeout = 10000
             connection.readTimeout = 30000
             connection.useCaches = false
-            connection.setRequestProperty("User-Agent", "HongGuoQingTiao/${BuildConfig.VERSION_NAME}")
+            connection.setRequestProperty("User-Agent", "LiteLeap/${BuildConfig.VERSION_NAME}")
             return block(connection)
         } finally {
             connection.disconnect()
@@ -125,7 +125,7 @@ internal object GitHubReleases {
                 else ""
             }
         }.getOrDefault("")
-        val url = "$PAGE/download/$tag/HongGuoQingTiao-$version.apk"
+        val url = "$PAGE/download/$tag/LiteLeap-$version.apk"
         return Release(version, notes, url, size = -1L, digest = null)
     }
 

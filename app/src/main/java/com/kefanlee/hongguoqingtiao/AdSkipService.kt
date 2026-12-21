@@ -90,9 +90,10 @@ class AdSkipService : AccessibilityService() {
         /** 游戏类广告的特征按钮：点击进入游戏/点击试玩 等（仅作识别信号，绝不点击） */
         val GAME_AD_REGEX = Regex("""点击进入游戏|进入游戏|点击试玩|立即试玩|免费试玩|开始试玩|立即下载试玩|点击游玩|点击玩游戏|点击开玩|点击去玩|立即体验游戏""")
 
-        /** 商城/个人页/剧场等非刷剧页的排除特征：命中后不触发信息流广告按钮跳过，避免干扰正常逛商城 */
+        /** 商城/个人页/剧场/搜索页等非刷剧页的排除特征：命中后不触发自动跳过，避免干扰正常浏览 */
         private val EXCLUDED_NAV_TABS = setOf("商城", "剧场", "我的")
-        private val EXCLUDED_PAGE_REGEX = Regex("""^(?:购物车|我的订单|全部订单|待付款|待发货|待收货|待评价|收货地址|搜索商品|领券中心|我的收藏|浏览历史|历史记录)$""")
+        private val EXCLUDED_TOP_TABS = setOf("综合", "剧集", "视频", "讨论", "小说", "筛选", "找剧", "热播榜", "飙升榜", "新剧榜", "预约榜")
+        private val EXCLUDED_PAGE_REGEX = Regex("""^(?:购物车|我的订单|全部订单|待付款|待发货|待收货|待评价|收货地址|搜索商品|领券中心|我的收藏|浏览历史|历史记录|猜你想搜|搜索历史|热门搜索|我的预约)$""")
 
         /** 推荐流信息流广告特征：顶部合规栏、广告创意免责字样、以及明确属于广告的下载/福利/跳转按钮（命中即跳） */
         val FEED_AD_REGEX = Regex(
@@ -497,6 +498,7 @@ class AdSkipService : AccessibilityService() {
         var topPolicyNode = false
         var feedCtaText: String? = null
         var excludedPage = false
+        var excludedTopTabs = 0
         while (queue.isNotEmpty() && visited < nodeLimit) {
             val node = queue.removeFirst()
             visited++
@@ -522,6 +524,12 @@ class AdSkipService : AccessibilityService() {
                     result.skipNode = skip
                     if (corner || id in SKIP_BUTTON_IDS) result.skipBounds = Rect(bounds)
                 }
+            }
+            if (!excludedPage && visible &&
+                node.className?.toString()?.endsWith("EditText") == true &&
+                bounds.top <= frame.top + frame.height() * 0.22f
+            ) {
+                excludedPage = true
             }
             if (!visible || (text == null && desc == null)) {
                 collectChildren(node, queue)
@@ -587,6 +595,10 @@ class AdSkipService : AccessibilityService() {
                     (node.isSelected || node.parent?.isSelected == true)
                 ) {
                     excludedPage = true
+                } else if (bounds.top <= frame.top + frame.height() * 0.25f &&
+                    (text == "搜索" || (label != null && label in EXCLUDED_TOP_TABS && ++excludedTopTabs >= 2))
+                ) {
+                    excludedPage = true
                 } else if ((text != null && EXCLUDED_PAGE_REGEX.matches(text)) ||
                     (desc != null && EXCLUDED_PAGE_REGEX.matches(desc))
                 ) {
@@ -620,6 +632,9 @@ class AdSkipService : AccessibilityService() {
         if (excludedPage) {
             result.promoAd = false
             result.promoAdText = null
+            result.adChip = false
+            result.adChipText = null
+            result.visualKind = null
         }
         if ((result.countdownSec < 0 || result.chipTimer) && tailBounds != null) {
             val tb = tailBounds
@@ -939,7 +954,7 @@ class AdSkipService : AccessibilityService() {
             val cm = host.getSystemService(android.content.ClipboardManager::class.java)
             cm?.setPrimaryClip(ClipData.newPlainText("feedback", reportText))
         }
-        val subject = "[红果轻跳反馈] ${note.ifBlank { "广告跳过问题" }.take(36)} (v${BuildConfig.VERSION_NAME})"
+        val subject = "[轻跃反馈] ${note.ifBlank { "广告跳过问题" }.take(36)} (v${BuildConfig.VERSION_NAME})"
         val mailIntent = if (screenshot != null && screenshot.isFile) {
             val imgUri = FileProvider.getUriForFile(host, "$packageName.fileprovider", screenshot)
             Intent(Intent.ACTION_SEND).apply {
@@ -1030,7 +1045,7 @@ class AdSkipService : AccessibilityService() {
         val scanSnapshot = report.scan
         val screenTexts = report.texts
         val sb = StringBuilder()
-        sb.appendLine("== 红果轻跳 · 问题反馈 ==")
+        sb.appendLine("== 轻跃 · 问题反馈 ==")
         sb.appendLine("用户描述: ${if (note.isEmpty()) "（未填写）" else note}")
         sb.appendLine("来源: " + if (feedbackSource == FeedbackSource.IN_APP) "应用内按钮" else "红果内悬浮按钮")
         sb.appendLine("时间: " + SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.getDefault()).format(Date()))

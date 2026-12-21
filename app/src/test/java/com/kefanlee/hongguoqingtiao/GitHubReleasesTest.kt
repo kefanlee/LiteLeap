@@ -19,11 +19,11 @@ import org.robolectric.annotation.Config
 class GitHubReleasesTest {
     @get:Rule val temporary = TemporaryFolder()
     private val digest = "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
-    private val url = "${GitHubReleases.PAGE}/download/v1.0.1/HongGuoQingTiao-1.0.1.apk"
+    private val url = "${GitHubReleases.PAGE}/download/v1.0.1/LiteLeap-1.0.1.apk"
     private val body = """
         {"tag_name":"v1.0.1","draft":false,"prerelease":false,"body":"更新说明","assets":[
-            {"name":"HongGuoQingTiao-1.0.1.apk.sha256","state":"uploaded"},
-            {"name":"HongGuoQingTiao-1.0.1.apk","state":"uploaded","size":3,
+            {"name":"LiteLeap-1.0.1.apk.sha256","state":"uploaded"},
+            {"name":"LiteLeap-1.0.1.apk","state":"uploaded","size":3,
              "browser_download_url":"$url","digest":"sha256:$digest"}]}
     """.trimIndent()
 
@@ -94,18 +94,18 @@ class GitHubReleasesTest {
 
     @Test fun releaseNotesMarkdownRendersCleanlyWithoutRawSyntax() {
         val raw = """
-            ## 红果轻跳 v1.0.23
+            ## 轻跃 · LiteLeap v1.0.27
 
             ### 修复与优化
             - **支持离线缓存**：移除断网限制，识别 `ImageView` 图标。
             - 详情见 [发布说明](https://example.com)
         """.trimIndent()
-        val rendered = UpdateChecker.formatReleaseNotes(raw, "1.0.23").toString()
+        val rendered = UpdateChecker.formatReleaseNotes(raw, "1.0.27").toString()
         assertFalse(rendered.contains("##"))
         assertFalse(rendered.contains("**"))
         assertFalse(rendered.contains("`"))
         assertFalse(rendered.contains("https://example.com"))
-        assertFalse(rendered.contains("红果轻跳 v1.0.23"))
+        assertFalse(rendered.contains("轻跃 · LiteLeap v1.0.27"))
         assertTrue(rendered.contains("修复与优化"))
         assertTrue(rendered.contains("• 支持离线缓存：移除断网限制，识别 ImageView 图标。"))
         assertTrue(rendered.contains("• 详情见 发布说明"))

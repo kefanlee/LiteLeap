@@ -12,7 +12,7 @@ if ($metadata.applicationId -ne 'com.kefanlee.hongguoqingtiao' -or $metadata.ele
 $entry = $metadata.elements[0]
 $inputApk = (Resolve-Path -LiteralPath (Join-Path $ReleaseDir $entry.outputFile)).Path
 $dist = New-Item -ItemType Directory -Force -Path (Join-Path $PSScriptRoot '..\dist')
-$outputApk = Join-Path $dist.FullName "HongGuoQingTiao-$($entry.versionName).apk"
+$outputApk = Join-Path $dist.FullName "LiteLeap-$($entry.versionName).apk"
 $homeDir = Join-Path $env:USERPROFILE 'AppData\Local\HongguoDev\signing\HongGuoQingTiao'
 $keyFile = Join-Path $homeDir 'qingtiao.p12'
 $protectedPass = Join-Path $homeDir 'qingtiao.dpapi'

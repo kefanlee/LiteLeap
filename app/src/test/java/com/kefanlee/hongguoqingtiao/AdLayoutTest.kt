@@ -230,6 +230,30 @@ class AdLayoutTest {
             node("TextView", Rect(460, 1540, 680, 1620), "查看详情")
         )
         assertFalse(dramaWithDetail.promoAd)
+
+        // Search results page with upcoming drama "立即预约" card must be excluded
+        val searchResults = scan(
+            node("EditText", Rect(130, 120, 820, 210), "租个精神小妹第二季"),
+            node("TextView", Rect(850, 120, 960, 210), "搜索"),
+            node("TextView", Rect(40, 260, 140, 320), "综合"),
+            node("TextView", Rect(180, 260, 280, 320), "剧集"),
+            node("TextView", Rect(320, 260, 420, 320), "视频"),
+            node("TextView", Rect(70, 1300, 420, 1380), "立即预约")
+        )
+        assertFalse(searchResults.promoAd)
+        val filterTabsOnly = scan(
+            node("TextView", Rect(40, 260, 140, 320), "综合"),
+            node("TextView", Rect(180, 260, 280, 320), "剧集"),
+            node("TextView", Rect(70, 1300, 420, 1380), "立即预约")
+        )
+        assertFalse(filterTabsOnly.promoAd)
+
+        // Magnifying glass icon (desc="搜索") on home recommend feed must NOT exclude ads
+        val feedWithSearchIcon = scan(
+            node("ImageView", Rect(880, 120, 960, 190)).apply { contentDescription = "搜索" },
+            node("TextView", Rect(460, 1540, 680, 1620), "领取福利")
+        )
+        assertTrue(feedWithSearchIcon.promoAd)
     }
 
     @Test fun cachedEpisodeTextlessPlayableGameWithTopIconsIsDetected() {

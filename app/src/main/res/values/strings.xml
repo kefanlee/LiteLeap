@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">红果轻跳</string>
-    <string name="service_label">红果轻跳 · 自动上滑</string>
+    <string name="app_name">轻跃</string>
+    <string name="service_label">轻跃 · 自动上滑</string>
     <string name="service_desc">在红果短剧和免费漫剧中读取文字和控件布局，识别广告并上滑或点击跳过。手动生成反馈时可附带截图和运行日志。</string>
 
     <string name="status_on">服务运行中</string>
@@ -17,13 +17,13 @@
     <string name="switch_keep_alive_notify">保活常驻通知</string>
     <string name="keep_alive_notify_detail">挂一条静默通知栏常驻，降低系统清理后台时回收无障碍的概率。</string>
     <string name="keep_alive_channel_name">无障碍保活</string>
-    <string name="keep_alive_notification_title">红果轻跳运行中</string>
+    <string name="keep_alive_notification_title">轻跃运行中</string>
     <string name="keep_alive_notification_text">保持无障碍服务稳定运行</string>
     <string name="btn_keep_alive">防杀后台保活</string>
     <string name="keep_alive_title">防杀后台 · 无障碍保活</string>
     <string name="keep_alive_status_on">电池白名单：已开启</string>
     <string name="keep_alive_status_off">电池白名单：未开启（建议开启）</string>
-    <string name="keep_alive_message">国产系统划掉多任务卡片时会连带清理无障碍服务。完成以下 3 步可最大程度防止掉线：\n\n1. 点击下方「忽略电池优化」，将红果轻跳加入省电白名单。\n\n2. 点击「应用启动管理」，关闭自动管理，开启「允许自启动」与「允许后台活动」。\n\n3. 在手机多任务界面，向下轻拉红果轻跳卡片并点击小锁图标锁定后台。</string>
+    <string name="keep_alive_message">国产系统划掉多任务卡片时会连带清理无障碍服务。完成以下 3 步可最大程度防止掉线：\n\n1. 点击下方「忽略电池优化」，将轻跃加入省电白名单。\n\n2. 点击「应用启动管理」，关闭自动管理，开启「允许自启动」与「允许后台活动」。\n\n3. 在手机多任务界面，向下轻拉轻跃卡片并点击小锁图标锁定后台。</string>
     <string name="btn_ignore_battery">忽略电池优化</string>
     <string name="btn_app_settings">应用启动管理</string>
     <string name="battery_already_ignored">已在系统电池优化白名单中</string>
@@ -125,14 +125,14 @@
     <string name="update_never">不再提示</string>
     <string name="update_muted">已关闭自动更新提示，可在「工具」中重新开启</string>
     <string name="update_channel_name">版本更新提醒</string>
-    <string name="update_notification_title">红果轻跳有新版本 v%1$s</string>
+    <string name="update_notification_title">轻跃有新版本 v%1$s</string>
     <string name="update_notification_text">点击查看更新说明并下载</string>
     <string name="update_failed">无法检查更新，请稍后重试或前往 GitHub 查看。</string>
     <string name="update_invalid">下载失败或安装包校验未通过。请稍后重试或前往 GitHub 下载。</string>
-    <string name="update_permission">请允许红果轻跳安装应用，然后返回继续安装。</string>
+    <string name="update_permission">请允许轻跃安装应用，然后返回继续安装。</string>
     <string name="update_install_failed">无法启动安装，请检查安装权限或前往 GitHub 手动下载。</string>
     <string name="update_open">打开 GitHub</string>
-    <string name="update_no_browser">无法打开浏览器，请访问 github.com/kefanlee/HongGuoQingTiao/releases</string>
+    <string name="update_no_browser">无法打开浏览器，请访问 github.com/kefanlee/LiteLeap/releases</string>
 
     <string name="state_idle">等待打开红果短剧或漫剧</string>
     <string name="state_monitoring">正在监测红果播放页</string>
@@ -151,7 +151,7 @@
     <string name="fallback_literal">0.3 秒</string>
     <string name="targets_literal">红果短剧、红果免费漫剧</string>
 
-    <string name="version_label">红果轻跳 v%1$s</string>
+    <string name="version_label">轻跃 · LiteLeap v%1$s</string>
     <string name="status_paused">自动上滑已暂停</string>
     <string name="nav_home">首页</string>
     <string name="nav_rules">规则</string>
@@ -183,16 +183,16 @@
     <string name="share_failed">无法打开分享面板，反馈文字已复制到剪贴板</string>
     <string name="feedback_cancelled">无法打开描述页，已取消反馈</string>
     <string name="no_target">未找到红果短剧或红果免费漫剧</string>
-    <string name="status_check">开启后请在系统列表中找到「红果轻跳 · 自动上滑」。</string>
+    <string name="status_check">开启后请在系统列表中找到「轻跃 · 自动上滑」。</string>
     <string name="resume_auto">恢复自动跳过</string>
     <string name="feedback_error">生成反馈失败，请稍后重试</string>
-    <string name="log_share_title">红果轻跳运行日志</string>
+    <string name="log_share_title">轻跃运行日志</string>
     <string name="study_only_footer">永久开源免费 · 仅供学习交流 · 如若付费请直接举报售卖者</string>
     <string name="btn_disclaimer">免责声明</string>
     <string name="disclaimer_title">使用前免责声明</string>
-    <string name="disclaimer_message">欢迎使用红果轻跳。在开始使用前，请仔细阅读并确认以下条款：\n\n1. 永久免费开源，严禁倒卖：本软件完全开源且永久免费，官方唯一开源仓库为：\nhttps://github.com/kefanlee/HongGuoQingTiao\n如果您是通过付费购买、加群收费或有偿代装获得本软件，说明您遇到了倒卖行为，请立即申请退款并直接举报售卖者！\n\n2. 仅供学习交流：本项目仅供个人学习 Android 无障碍服务与本地网络过滤技术交流使用，严禁用于任何商业用途或违法违规行为，请在下载学习后 24 小时内自行删除。\n\n3. 本地运行机制：本软件仅通过系统无障碍权限模拟操作及可选本地 VPN 过滤 DNS 查询，不破解、不逆向、不修改任何第三方客户端。\n\n4. 风险自担：使用自动化辅助工具可能涉及第三方平台用户协议限制，由此产生的账号限制、功能异常或其他一切后果均由使用者自行承担，开发者不承担任何法律及连带责任。\n\n如不同意以上条款，请点击「不同意并退出」。</string>
+    <string name="disclaimer_message">欢迎使用轻跃（LiteLeap）。在开始使用前，请仔细阅读并确认以下条款：\n\n1. 永久免费开源，严禁倒卖：本软件完全开源且永久免费，官方唯一开源仓库为：\nhttps://github.com/kefanlee/LiteLeap\n如果您是通过付费购买、加群收费或有偿代装获得本软件，说明您遇到了倒卖行为，请立即申请退款并直接举报售卖者！\n\n2. 仅供学习交流：本项目仅供个人学习 Android 无障碍服务与本地网络过滤技术交流使用，严禁用于任何商业用途或违法违规行为，请在下载学习后 24 小时内自行删除。\n\n3. 本地运行机制：本软件仅通过系统无障碍权限模拟操作及可选本地 VPN 过滤 DNS 查询，不破解、不逆向、不修改任何第三方客户端。\n\n4. 风险自担：使用自动化辅助工具可能涉及第三方平台用户协议限制，由此产生的账号限制、功能异常或其他一切后果均由使用者自行承担，开发者不承担任何法律及连带责任。\n\n如不同意以上条款，请点击「不同意并退出」。</string>
     <string name="disclaimer_agree">同意并继续</string>
     <string name="disclaimer_disagree">不同意并退出</string>
     <string name="help_title">使用指南</string>
-    <string name="help_message">1. 在系统无障碍设置中启用「红果轻跳 · 自动上滑」。服务仅在红果短剧和免费漫剧中读取文字与控件布局，执行上滑或点击跳过。\n\n2. 保持「自动上滑」开启，打开红果即可使用。遇到误翻页，可在「规则」中延长等待时间或关闭画面识别。\n\n3. 拦截广告请求是可选功能，使用本地 VPN 精准过滤广告与穿山甲域名（不误伤正片视频），可能与其他 VPN 冲突。\n\n4. 建议在红果「我的 → 设置 → 关于红果 → 了解与管理广告推送」中关闭个性化与程序化广告，配合本工具体验更佳。\n\n5. 本软件永久开源免费，仅供学习交流，如若付费请直接举报售卖者。\n官方仓库：https://github.com/kefanlee/HongGuoQingTiao</string>
+    <string name="help_message">1. 在系统无障碍设置中启用「轻跃 · 自动上滑」。服务仅在红果短剧和免费漫剧中读取文字与控件布局，执行上滑或点击跳过。\n\n2. 保持「自动上滑」开启，打开红果即可使用。遇到误翻页，可在「规则」中延长等待时间或关闭画面识别。\n\n3. 拦截广告请求是可选功能，使用本地 VPN 精准过滤广告与穿山甲域名（不误伤正片视频），可能与其他 VPN 冲突。\n\n4. 建议在红果「我的 → 设置 → 关于红果 → 了解与管理广告推送」中关闭个性化与程序化广告，配合本工具体验更佳。\n\n5. 本软件永久开源免费，仅供学习交流，如若付费请直接举报售卖者。\n官方仓库：https://github.com/kefanlee/LiteLeap</string>
 </resources>

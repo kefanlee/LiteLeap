@@ -4,7 +4,7 @@ param([string]$BuildDir, [string]$NotesFile, [switch]$Preview)
 $ErrorActionPreference = 'Stop'
 Import-Module Microsoft.PowerShell.Security -ErrorAction Stop
 $branch = 'dev/ui-refresh'
-$repo = 'kefanlee/HongGuoQingTiao'
+$repo = 'kefanlee/LiteLeap'
 $remote = "https://github.com/$repo"
 $cert = '293b7c977f26b0d34c4e35e0bbf4b7f50562d472ed9959f73b78572034282335'
 $cache = Join-Path $env:USERPROFILE 'AppData\Local\HongguoDev'
@@ -67,34 +67,51 @@ try {
     $changes | ForEach-Object { Write-Host $_ }
     $login = Invoke-ReleaseGitHub auth status --active --hostname github.com --json hosts --jq '.hosts[][] | .login'
     if ($login -ne 'kefanlee') { throw '请先用 GitHub CLI 登录 kefanlee 账号。' }
-    $latest = Invoke-ReleaseGitHub api "repos/$repo/releases/latest" | ConvertFrom-Json
-    $lastTag = $latest.tag_name
-    if ($lastTag -notmatch '^v[0-9]+[.][0-9]+[.][0-9]+$') { throw '请检查上次正式版的标签。' }
-    Invoke-ProjectGit fetch --quiet --no-tags origin 'refs/heads/main:refs/remotes/origin/main' "refs/heads/$($branch):refs/remotes/origin/$branch" "refs/tags/$($lastTag):refs/tags/$lastTag"
-    foreach ($ref in @('origin/main', "origin/$branch", "refs/tags/$lastTag")) {
-        & git merge-base --is-ancestor $ref HEAD
-        if ($LASTEXITCODE) { throw "$ref 有本地尚未合入的提交。已停止，未覆盖远程代码。" }
-    }
-    if (-not $changes.Count -and (Invoke-ProjectGit rev-parse HEAD) -eq (Invoke-ProjectGit rev-parse "$lastTag^{commit}")) {
-        Write-Host "没有新改动。最新正式版仍是 $lastTag。" -ForegroundColor Green
-        return
+    $allReleases = (Invoke-ReleaseGitHub api "repos/$repo/releases?per_page=10") | ConvertFrom-Json
+    $latest = @($allReleases) | Where-Object { $_ -and $_.tag_name -and -not $_.draft -and -not $_.prerelease } | Select-Object -First 1
+    $hasLatest = ($null -ne $latest -and -not [string]::IsNullOrWhiteSpace($latest.tag_name))
+    $lastTag = $null
+    if ($hasLatest) {
+        $lastTag = $latest.tag_name
+        if ($lastTag -notmatch '^v[0-9]+[.][0-9]+[.][0-9]+$') { throw '请检查上次正式版的标签。' }
+        Invoke-ProjectGit fetch --quiet --no-tags origin 'refs/heads/main:refs/remotes/origin/main' "refs/heads/$($branch):refs/remotes/origin/$branch" "refs/tags/$($lastTag):refs/tags/$lastTag"
+        foreach ($ref in @('origin/main', "origin/$branch", "refs/tags/$lastTag")) {
+            & git merge-base --is-ancestor $ref HEAD
+            if ($LASTEXITCODE) { throw "$ref 有本地尚未合入的提交。已停止，未覆盖远程代码。" }
+        }
+        if (-not $changes.Count -and (Invoke-ProjectGit rev-parse HEAD) -eq (Invoke-ProjectGit rev-parse "$lastTag^{commit}")) {
+            Write-Host "没有新改动。最新正式版仍是 $lastTag。" -ForegroundColor Green
+            return
+        }
+    } else {
+        Invoke-ProjectGit fetch --quiet --no-tags origin 'refs/heads/main:refs/remotes/origin/main' "refs/heads/$($branch):refs/remotes/origin/$branch"
+        foreach ($ref in @('origin/main', "origin/$branch")) {
+            & git merge-base --is-ancestor $ref HEAD
+            if ($LASTEXITCODE) { throw "$ref 有本地尚未合入的提交。已停止，未覆盖远程代码。" }
+        }
     }
 
     $gradleFile = 'app/build.gradle.kts'
     $source = [IO.File]::ReadAllText((Resolve-Path $gradleFile))
-    $old = Read-AndroidVersion ((Invoke-ProjectGit show "$($lastTag):$gradleFile") -join [Environment]::NewLine)
     $version = Read-AndroidVersion $source
-    if ("v$($old.Name)" -ne $lastTag -or [version]$version.Name -lt [version]$old.Name) {
-        throw '版本号与 GitHub 最新正式版不一致，请先检查。'
+    if ($hasLatest) {
+        $old = Read-AndroidVersion ((Invoke-ProjectGit show "$($lastTag):$gradleFile") -join [Environment]::NewLine)
+        if ("v$($old.Name)" -ne $lastTag -or [version]$version.Name -lt [version]$old.Name) {
+            throw '版本号与 GitHub 最新正式版不一致，请先检查。'
+        }
+        if ($version.Name -eq $old.Name) {
+            $v = [version]$old.Name
+            $version.Name = "$($v.Major).$($v.Minor).$($v.Build+1)"
+        }
+        $version.Code = [Math]::Max($version.Code, $old.Code + 1)
     }
-    if ($version.Name -eq $old.Name) {
-        $v = [version]$old.Name
-        $version.Name = "$($v.Major).$($v.Minor).$($v.Build+1)"
-    }
-    $version.Code = [Math]::Max($version.Code, $old.Code + 1)
     $tag = "v$($version.Name)"
-    $title = "红果轻跳 $tag"
-    Write-Host "$lastTag -> $tag  (versionCode $($version.Code))" -ForegroundColor Cyan
+    $title = "轻跃 · LiteLeap $tag"
+    if ($hasLatest) {
+        Write-Host "$lastTag -> $tag  (versionCode $($version.Code))" -ForegroundColor Cyan
+    } else {
+        Write-Host "首次发布 $tag  (versionCode $($version.Code))" -ForegroundColor Cyan
+    }
     $drafts = Invoke-ReleaseGitHub api "repos/$repo/releases?per_page=100" | ConvertFrom-Json
     if ($drafts.tag_name -contains $tag) { throw "GitHub 已存在 $tag 或同名草稿，请先检查，未覆盖。" }
     if (Invoke-ProjectGit ls-remote --refs origin "refs/tags/$tag") { throw "远程已存在标签 $tag。" }
@@ -122,7 +139,7 @@ try {
     $tree = Invoke-ProjectGit write-tree
     Write-Host '正在测试、打包并核对签名 ...'
     & "$PSScriptRoot\build-local.ps1" -BuildDir $BuildDir
-    $name = "HongGuoQingTiao-$($version.Name).apk"
+    $name = "LiteLeap-$($version.Name).apk"
     $apk = "dist/$name"
     $signer = Join-Path $env:ANDROID_HOME 'build-tools\34.0.0\apksigner.bat'
     $signature = & $signer verify --print-certs $apk
