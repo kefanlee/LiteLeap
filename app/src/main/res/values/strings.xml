@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">轻跃 · LiteLeap</string>
+    <string name="launcher_name">轻跃</string>
     <string name="service_label">轻跃 · 自动上滑</string>
     <string name="service_desc">在某果短剧和某果免费漫剧中读取文字和控件布局，识别广告并上滑或点击跳过。手动生成反馈时可附带截图和运行日志。</string>
 
@@ -106,6 +107,8 @@
 
     <string name="section_feedback">问题反馈</string>
     <string name="a11y_rebind_failed_hint">无障碍服务未响应，请前往「服务设置」关闭开关后重新开启</string>
+    <string name="switch_dark_mode">深色模式</string>
+    <string name="dark_mode_detail">手动开启或关闭深色界面，未设置时默认跟随系统。</string>
     <string name="switch_auto_update">自动提醒新版本</string>
     <string name="update_source">有新版本时自动提醒，可随时关闭；手动检查始终可用。</string>
     <string name="btn_repo">开源仓库</string>

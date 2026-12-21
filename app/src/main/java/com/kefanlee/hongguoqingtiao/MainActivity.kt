@@ -109,6 +109,7 @@ class MainActivity : AppCompatActivity() {
         }
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        applySavedThemeMode()
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
         applyHideFromRecents(Prefs.isHideFromRecentsEnabled(this))
@@ -127,6 +128,24 @@ class MainActivity : AppCompatActivity() {
         }
         findViewById<TextView>(R.id.version).text =
             getString(R.string.version_label, BuildConfig.VERSION_NAME)
+        val switchDarkMode = findViewById<MaterialSwitch>(R.id.switchDarkMode)
+        val isNightNow = when (Prefs.getThemeMode(this)) {
+            Prefs.THEME_DARK -> true
+            Prefs.THEME_LIGHT -> false
+            else -> (resources.configuration.uiMode and
+                android.content.res.Configuration.UI_MODE_NIGHT_MASK) ==
+                android.content.res.Configuration.UI_MODE_NIGHT_YES
+        }
+        switchDarkMode.isChecked = isNightNow
+        switchDarkMode.setOnCheckedChangeListener { v, checked ->
+            MotionEffects.hapticTick(v)
+            val mode = if (checked) Prefs.THEME_DARK else Prefs.THEME_LIGHT
+            Prefs.setThemeMode(this, mode)
+            androidx.appcompat.app.AppCompatDelegate.setDefaultNightMode(
+                if (checked) androidx.appcompat.app.AppCompatDelegate.MODE_NIGHT_YES
+                else androidx.appcompat.app.AppCompatDelegate.MODE_NIGHT_NO
+            )
+        }
         val statusPill = findViewById<TextView>(R.id.statusPill)
         val stateText = findViewById<TextView>(R.id.stateText)
         val todayCountText = findViewById<TextView>(R.id.todayCountText)
@@ -700,6 +719,17 @@ class MainActivity : AppCompatActivity() {
         ) {
             intent.removeExtra(UpdateNotifier.EXTRA_CHECK_UPDATE)
             updates.checkNow()
+        }
+    }
+
+    private fun applySavedThemeMode() {
+        when (Prefs.getThemeMode(this)) {
+            Prefs.THEME_DARK -> androidx.appcompat.app.AppCompatDelegate.setDefaultNightMode(
+                androidx.appcompat.app.AppCompatDelegate.MODE_NIGHT_YES
+            )
+            Prefs.THEME_LIGHT -> androidx.appcompat.app.AppCompatDelegate.setDefaultNightMode(
+                androidx.appcompat.app.AppCompatDelegate.MODE_NIGHT_NO
+            )
         }
     }
 

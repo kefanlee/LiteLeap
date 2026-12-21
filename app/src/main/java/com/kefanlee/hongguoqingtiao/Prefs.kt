@@ -34,6 +34,11 @@ object Prefs {
     private const val KEY_ADBLOCK_COUNT = "adblock_blocked_count"
     private const val KEY_ADBLOCK_CUSTOM = "adblock_custom_domains"
     private const val KEY_LOGS = "recent_logs"
+    private const val KEY_THEME_MODE = "theme_mode"
+
+    const val THEME_SYSTEM = 0
+    const val THEME_LIGHT = 1
+    const val THEME_DARK = 2
 
     private fun sp(ctx: Context) = ctx.getSharedPreferences(FILE, Context.MODE_PRIVATE)
 
@@ -159,4 +164,10 @@ object Prefs {
         val text = lines.takeLast(AdSkipService.MAX_LOG_ENTRIES).joinToString("\n")
         sp(ctx).edit().putString(KEY_LOGS, text).apply()
     }
+
+    /** 界面主题模式：0=跟随系统，1=浅色，2=深色 */
+    fun getThemeMode(ctx: Context): Int = sp(ctx).getInt(KEY_THEME_MODE, THEME_SYSTEM)
+
+    fun setThemeMode(ctx: Context, mode: Int) =
+        sp(ctx).edit().putInt(KEY_THEME_MODE, mode).apply()
 }
