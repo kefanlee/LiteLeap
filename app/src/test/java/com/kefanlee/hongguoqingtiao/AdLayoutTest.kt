@@ -254,6 +254,17 @@ class AdLayoutTest {
             node("TextView", Rect(460, 1540, 680, 1620), "领取福利")
         )
         assertTrue(feedWithSearchIcon.promoAd)
+
+        // Upcoming drama trailer page (同系列剧·预告 / 清屏 / 立即预约 / 67.3万人预约) must NEVER false-swipe
+        val dramaTrailer = scan(
+            node("TextView", Rect(110, 110, 480, 180), "同系列剧·预告"),
+            node("TextView", Rect(700, 110, 820, 180), "1.25x"),
+            node("TextView", Rect(860, 1820, 960, 1900), "清屏"),
+            node("TextView", Rect(760, 1740, 960, 1810), "立即预约"),
+            node("TextView", Rect(80, 1340, 320, 1410), "67.3万人预约")
+        )
+        assertFalse(dramaTrailer.promoAd)
+        assertNull(dramaTrailer.visualKind)
     }
 
     @Test fun cachedEpisodeTextlessPlayableGameWithTopIconsIsDetected() {
