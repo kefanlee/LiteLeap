@@ -275,5 +275,12 @@ class AdLayoutTest {
         )
         assertEquals(Kind.PLAYABLE, cachedGame.visualKind)
         assertEquals(Action.SWIPE, planner.next(cachedGame, 0L, true, 300, 0, fast = true).action)
+
+        // Playable mini-game exposing only ViewPager + 0 text nodes + bottom arrow or back icon (no SurfaceView/TextureView)
+        val noSurfaceGame = scan(
+            node("ImageView", Rect(36, 120, 110, 196)),
+            node("ImageView", Rect(340, 1900, 660, 1960))
+        )
+        assertEquals(Kind.PLAYABLE, noSurfaceGame.visualKind)
     }
 }

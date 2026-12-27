@@ -74,8 +74,8 @@ internal class AdLayout(private val frame: Rect) {
         if (iconView && leaf && text == null && (desc == null || desc in TOP_CHROME_DESCS)) {
             val x = (box.exactCenterX() - frame.left) / w
             val y = (box.exactCenterY() - frame.top) / h
-            if (desc == null && x in 0.22f..0.78f && y > .85f && box.height() <= h * .09f &&
-                box.width() <= w * .14f && box.width().toFloat() / box.height() in .45f..2.4f
+            if (desc == null && x in 0.20f..0.80f && y > .82f && box.height() <= h * .10f &&
+                box.width() <= w * .38f && box.width().toFloat() / box.height() in .40f..8.0f
             ) arrowTop = box.top
             if (y < .23f && box.height() < h * .13f && box.width() < w * .20f) {
                 if (x < .18f) leftIcon = true
@@ -107,9 +107,11 @@ internal class AdLayout(private val frame: Rect) {
             return Kind.FEED_PLAYABLE
         }
         val bodyTexts = if (navTabCount >= 4) contentTextCount else minOf(textCount, contentTextCount)
-        // 剧集/离线缓存播放器内嵌的自绘试玩小游戏：整屏 0 可读文字节点，仅顶栏左右图标或画布可见。
+        // 剧集/离线缓存播放器内嵌的自绘试玩小游戏：整屏 0 可读文字节点，仅顶栏图标、底部提示图标或画布可见
+        // （部分小游戏不暴露 TextureView/SurfaceView，仅暴露 ViewPager + 顶栏/底部 ImageView）。
         if (!landscape && bodyTexts == 0 && (surfaceBottom > 0 || pager)) {
-            if (leftIcon && rightIcon) return Kind.PLAYABLE
+            if (arrowTop > 0 && live) return Kind.LIVE
+            if (arrowTop > 0 || leftIcon || rightIcon) return Kind.PLAYABLE
             if ((live || web || hiddenEpisodes) && pager) return Kind.EMBEDDED
         }
         if (bodyTexts > 5 || surfaceBottom == 0) return null
